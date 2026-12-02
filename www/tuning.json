@@ -1,0 +1,53 @@
+{
+  "ufs": "tuning",
+  "version": 2,
+  "cfg": {
+    "perDisc": 10,
+    "chainMult": [
+      1,
+      2,
+      4,
+      10,
+      20,
+      50,
+      150,
+      600,
+      3000,
+      18000
+    ],
+    "blastW": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "blastH": [
+      1,
+      2,
+      2,
+      4,
+      5,
+      6,
+      7
+    ],
+    "powerDisc": 10,
+    "fullClear": 10000,
+    "roundBonus": 25000,
+    "boardClear": 100000,
+    "thresholds": [
+      500000,
+      1000000,
+      2000000,
+      4000000,
+      8000000,
+      16000000,
+      32000000
+    ],
+    "chargeAll": 0,
+    "dropsPerRound": 5,
+    "maxScore": 999999999999
+  }
+}

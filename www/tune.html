@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>UFS Tuning Admin</title>
+<style>
+/*
+VOICE: a workshop control panel, plain and exact, for the game's owner only
+IDEA: the game's own dark board and disc colours, laid out like a settings sheet
+PICTURE: live 7x7 shape previews for every Power Blast level and a points table
+COLOUR and TYPE: game dark #14181f, panel #1d232d, amber #f2b01e accent; Trebuchet like the game
+LAYOUT: one column of grouped settings, sticky action bar at the bottom
+*/
+:root{color-scheme:dark light;--bg:#14181f;--panel:#1d232d;--ink:#eef1f6;--mute:#8b95a7;--line:#2c3441;--acc:#f2b01e;--hit:#9a58d1}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#eceff4;--panel:#fff;--ink:#1b2230;--mute:#667085;--line:#d5dbe5}}
+:root[data-theme=light]{--bg:#eceff4;--panel:#fff;--ink:#1b2230;--mute:#667085;--line:#d5dbe5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif;padding-bottom:120px}
+main{max-width:760px;margin:0 auto;padding:20px 16px}
+h1{font-size:30px;line-height:1.1;margin:4px 0 6px}
+h2{font-size:19px;margin:26px 0 8px}
+p.lead{color:var(--mute);margin:0 0 6px}
+.src{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.card label{display:block;font-size:15px;margin-bottom:6px}
+.card small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.ins{display:flex;flex-wrap:wrap;gap:6px}
+.ins input,.shape input{width:110px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+.ins input.short{width:84px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.shape{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.shape b{display:block;font-size:14px;margin-bottom:6px}
+.shape .wh{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute);margin-top:8px}
+.shape .wh input{width:56px;padding:6px}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;aspect-ratio:1}
+.mini i{border-radius:50%;background:var(--line)}
+.mini i.on{background:var(--hit)}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:right}
+th{color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px 12px}
+.bar .in{max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-weight:700;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button.pri{background:var(--acc);color:#2a1d00;border-color:var(--acc)}
+#msg{flex:1 1 100%;font-size:14px;color:var(--mute);min-height:1.3em}
+textarea{width:100%;font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:170px}
+ol.how{padding-left:20px;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Ultimate Falling Sevens: Tuning</h1>
+<p class="lead">Owner tool. Players can't change these. Edits here are drafts until you publish them as <code>tuning.json</code>.</p>
+<span class="src" id="src">Loading&hellip;</span>
+
+<h2>Power Blast shapes</h2>
+<p class="lead">Width × height broken at each meter level (from Break sizes.xlsx). 7 × 7 is the full board.</p>
+<div class="shapes" id="shapes"></div>
+
+<h2>Power Blast meter</h2>
+<div id="g-power"></div>
+
+<h2>Scoring</h2>
+<div id="g-score"></div>
+<div class="card"><label>What one pop is worth at chain step 1 (number on the disc × discs popped together × points per disc)</label><div class="scroll" id="matrix"></div></div>
+
+<h2>Rounds and game end</h2>
+<div id="g-rounds"></div>
+
+<h2>Publish to every player</h2>
+<div class="card">
+<ol class="how">
+<li>Press <b>Copy JSON</b> below (or <b>Download</b>).</li>
+<li>On GitHub open <code>www/tuning.json</code> in the <b>ultimate-falling-sevens</b> repo, press the pencil (Edit), select all, paste, then <b>Commit changes</b>.</li>
+<li>The web version updates in a minute and the next Android build picks it up. Or just send the JSON to Claude.</li>
+</ol>
+<small>Test first: <b>Try on this device</b> makes the game in this browser use these numbers (it shows "TEST TUNING ON" under the mode buttons). <b>Stop test</b> goes back to the published tuning.</small>
+<textarea id="json" spellcheck="false" aria-label="Tuning JSON"></textarea>
+<div class="ins" style="margin-top:8px"><button id="imp">Load JSON from the box</button></div>
+</div>
+</main>
+
+<div class="bar"><div class="in">
+<button class="pri" id="copy">Copy JSON</button>
+<button id="dl">Download</button>
+<button id="test">Try on this device</button>
+<button id="untest">Stop test</button>
+<button id="reload">Reload published</button>
+<button id="defaults">Built-in defaults</button>
+<div id="msg" role="status"></div>
+</div></div>
+
+<script>
+{
+const N=7;
+// Must match DEF in index.html (the fallback when tuning.json can't load).
+const DEF={perDisc:10,chainMult:[1,2,4,10,20,50,150,600,3000,18000],blastW:[1,2,3,4,5,6,7],blastH:[1,2,2,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:25000,boardClear:100000,thresholds:[500000,1000000,2000000,4000000,8000000,16000000,32000000],chargeAll:0,dropsPerRound:5,maxScore:999999999999};
+const MAXSAFE=9007199254740991;
+const GROUPS={
+  'g-power':[['thresholds','Meter needed for levels 1-7','Each Power Blast uses the whole meter, so the level is set by how much you saved up.'],
+             ['chargeAll','What charges the meter','0 = only chain steps 2 and later, 1 = every point scored'],
+             ['powerDisc','Points per disc broken by a Power Blast',''],
+             ['fullClear','Bonus for a full-board Power Blast','Paid instead of the empty-board bonus when the level-7 blast clears the board.']],
+  'g-score':[['perDisc','Points per disc','A pop scores disc number × discs popped together × this.'],
+             ['chainMult','Chain multiplier for chain steps 1-10','Steps past 10 use the step-10 multiplier. Chains carry over a round end.'],
+             ['boardClear','Empty-board bonus','']],
+  'g-rounds':[['dropsPerRound','Drops per round','1 to 50'],['roundBonus','Round bonus',''],
+              ['maxScore','Final total score (reaching it wins the game)','At most 9,007,199,254,740,991']]
+};
+let C=clone(DEF);
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function cleanVal(k,x,cur){
+  if(!isFinite(x))x=cur; x=Math.max(0,x);
+  if(k==='dropsPerRound')x=Math.max(1,Math.min(50,Math.round(x)));
+  else if(k==='blastW'||k==='blastH')x=Math.max(1,Math.min(7,Math.round(x)));
+  else if(k==='chargeAll')x=x?1:0;
+  else if(k==='maxScore')x=Math.max(1000,Math.min(MAXSAFE,Math.floor(x)));
+  else x=Math.min(x,1e15);
+  return x;
+}
+function parse(o){
+  if(o&&o.cfg)o=o.cfg;
+  if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('Expected a JSON object of tuning values.');
+  const out=clone(DEF); let n=0; const skip=[];
+  for(const k of Object.keys(DEF)){
+    if(!(k in o))continue; const v=o[k], d=DEF[k];
+    if(Array.isArray(d)){
+      if(!Array.isArray(v)||v.length!==d.length||!v.every(x=>typeof x==='number'&&isFinite(x))){skip.push(k);continue}
+      out[k]=v.map((x,i)=>cleanVal(k,x,d[i]));
+    }else{ if(typeof v!=='number'||!isFinite(v)){skip.push(k);continue} out[k]=cleanVal(k,v,d) }
+    n++;
+  }
+  if(!n)throw new Error('No recognised tuning fields found.');
+  return {cfg:out,skip};
+}
+const $=id=>document.getElementById(id);
+const say=t=>{$('msg').textContent=t||''};
+const json=()=>JSON.stringify({ufs:'tuning',version:2,cfg:C},null,2);
+function field(k,label,help){
+  const v=Array.isArray(C[k])?C[k]:[C[k]], arr=Array.isArray(C[k]);
+  return `<div class="card"><label>${label}</label><div class="ins">${v.map((x,i)=>`<input type="number" step="any" inputmode="decimal" class="${arr&&v.length>7?'short':''}" data-k="${k}" data-i="${i}" value="${x}" aria-label="${label}${arr?' '+(i+1):''}">`).join('')}</div>${help?`<small>${help}</small>`:''}</div>`;
+}
+function name(t){const w=C.blastW[t-1],h=C.blastH[t-1];return w>=N&&h>=N?'Full board':w*h===1?'Single disc':`${w} × ${h}`}
+function renderShapes(){
+  $('shapes').innerHTML=C.blastW.map((w,i)=>{
+    const h=C.blastH[i], r0=Math.floor((N-h)/2), c0=Math.floor((N-w)/2); let g='';
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++)g+=`<i class="${r>=r0&&r<r0+h&&c>=c0&&c<c0+w?'on':''}"></i>`;
+    return `<div class="shape"><b>Level ${i+1}: ${name(i+1)}</b><div class="mini" aria-hidden="true">${g}</div>
+      <div class="wh">W <input type="number" min="1" max="7" data-k="blastW" data-i="${i}" value="${w}" aria-label="Level ${i+1} width">
+      H <input type="number" min="1" max="7" data-k="blastH" data-i="${i}" value="${h}" aria-label="Level ${i+1} height"></div></div>`;
+  }).join('');
+}
+function renderMatrix(){
+  let h='<table><tr><th>disc \\ popped</th>'; for(let x=1;x<=7;x++)h+=`<th>${x}</th>`; h+='</tr>';
+  for(let n=1;n<=7;n++){h+=`<tr><th>${n}</th>`;for(let x=1;x<=7;x++)h+=`<td>${(x*n*C.perDisc).toLocaleString()}</td>`;h+='</tr>'}
+  $('matrix').innerHTML=h+'</table>';
+}
+function render(){for(const g in GROUPS)$(g).innerHTML=GROUPS[g].map(f=>field(...f)).join('');renderShapes();renderMatrix();$('json').value=json()}
+document.addEventListener('change',e=>{
+  const t=e.target,k=t.dataset&&t.dataset.k; if(!k)return;
+  const i=+t.dataset.i, arr=Array.isArray(C[k]), cur=arr?C[k][i]:C[k], x=cleanVal(k,parseFloat(t.value),cur);
+  t.value=x; if(arr)C[k][i]=x; else C[k]=x;
+  if(k==='blastW'||k==='blastH')renderShapes(); renderMatrix(); $('json').value=json(); say('Changed (not published yet).');
+});
+function setSrc(t){$('src').textContent=t}
+async function loadPublished(){
+  try{const r=await fetch('tuning.json',{cache:'no-cache'}); if(!r.ok)throw 0; const p=parse(await r.json()); C=p.cfg; setSrc('Showing: published tuning.json'); render(); return true}
+  catch(e){C=clone(DEF); setSrc('Showing: built-in defaults (tuning.json not reachable here)'); render(); return false}
+}
+$('copy').onclick=()=>{const ta=$('json');ta.value=json();ta.select();
+  const done=ok=>say(ok?'Copied. Paste it into www/tuning.json on GitHub.':'Press Ctrl/Cmd+C to copy the selected text.');
+  try{navigator.clipboard.writeText(ta.value).then(()=>done(true),()=>{try{done(document.execCommand('copy'))}catch(x){done(false)}})}catch(x){done(false)}};
+$('dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json()],{type:'application/json'}));a.download='tuning.json';document.body.appendChild(a);a.click();a.remove();say('Downloaded tuning.json (if your browser allows downloads here).')}catch(e){say('Download not allowed here: use Copy JSON.')}};
+$('test').onclick=()=>{try{localStorage.setItem('ufs_cfg_dev',JSON.stringify(C));say('Test tuning saved. Reload the game in this browser to use it.')}catch(e){say('This browser blocked storage.')}};
+$('untest').onclick=()=>{try{localStorage.removeItem('ufs_cfg_dev');say('Test tuning removed. Reload the game to go back to the published numbers.')}catch(e){}};
+$('reload').onclick=async()=>{say((await loadPublished())?'Reloaded the published tuning.':'Could not reach tuning.json; showing built-in defaults.')};
+$('defaults').onclick=()=>{C=clone(DEF);setSrc('Showing: built-in defaults (edited draft)');render();say('Built-in defaults loaded. Not published yet.')};
+$('imp').onclick=()=>{try{const p=parse(JSON.parse($('json').value));C=p.cfg;setSrc('Showing: pasted JSON (draft)');render();say('Loaded from the box.'+(p.skip.length?' Skipped invalid: '+p.skip.join(', '):''))}catch(e){say('Not loaded: '+e.message)}};
+let active=null; try{active=localStorage.getItem('ufs_cfg_dev')}catch(e){}
+loadPublished().then(()=>{if(active)say('Note: test tuning is ON in this browser. Stop test to remove it.')});
+}
+</script>
+</body>
+</html>
