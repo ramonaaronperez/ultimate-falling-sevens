@@ -1,0 +1,7 @@
+{
+  "appId": "com.ramonperez.fallingsevens",
+  "appName": "Falling Sevens",
+  "webDir": "www",
+  "backgroundColor": "#14181f",
+  "android": { "backgroundColor": "#14181f" }
+}

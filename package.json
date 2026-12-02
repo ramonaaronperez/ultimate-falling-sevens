@@ -1,0 +1,17 @@
+{
+  "name": "ultimate-falling-sevens",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ultimate Falling Sevens - web, PWA and Android app",
+  "scripts": {
+    "sync": "cap sync android",
+    "apk": "cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  }
+}
