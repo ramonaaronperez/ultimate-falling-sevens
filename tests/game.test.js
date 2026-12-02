@@ -1,6 +1,7 @@
 const {JSDOM}=require('jsdom');const fs=require('fs');
 const html=fs.readFileSync(''+require('path').join(__dirname,'../www/')+'index.html','utf8');
 let pass=0,fail=0;const ok=(c,m,x)=>{if(c)pass++;else{fail++;console.log('FAIL',m,x===undefined?'':x)}};
+const T=JSON.parse(fs.readFileSync(require('path').join(__dirname,'../www/tuning.json'),'utf8')).cfg;
 const sl=ms=>new Promise(r=>setTimeout(r,ms));
 let lastWin=null;
 function load(mode,game,extra){if(lastWin){try{lastWin.close()}catch(e){}}let ev=[],errs=[];
@@ -45,18 +46,23 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   for(const t of ['play','scores','info','sounds']){L.d.querySelector(`[data-t="${t}"]`).click();ok(!L.d.getElementById('v-'+t).hidden,'tab '+t)}
   ok(!/power-up|Use power|explosion/i.test(L.d.getElementById('v-info').textContent),'Info text updated');
 
+  { const m=html.match(/var DEF=(\{[^;]*\});/); const D=new Function('return '+m[1])();
+    ok(JSON.stringify(D)===JSON.stringify(T),'DEF in index.html matches tuning.json'); }
+  // 1b. baked-in sound defaults
+  { const want={drop:'tick',pop:'marimba',crack:'crunch',snap:'twig',chain:'bell',round:'fanfare',rise:'slide',clear:'chord',ready:'ding',blast:'zap',nope:'bonk',over:'gong',win:'sparkle',record:'chime',ui:'click'};
+    const F=load(); await sl(200); F.d.querySelector('[data-t="sounds"]').click(); const bad=Object.keys(want).filter(k=>F.d.querySelector('select[data-ev="'+k+'"]').value!==want[k]); ok(bad.length===0,'sound defaults are Ramon\'s picks',bad.join(',')); }
   // 2. chain carries over the round end
   let g=empty(); g[6][0]=n(2);
   L=load('normal',{grid:g,queue:[1,1,1,1],drops:1}); await sl(200);
   await dropAt(L,6);
   let sv=saved(L,'normal');
   ok(sv.level===2,'round advanced',sv.level);
-  ok(sv.score===25050,'post-rise pop scored as chain x2 (25,050; no carry would be 25,030)',sv.score);
+  ok(sv.score===T.roundBonus+25*T.chainMult[1],'post-rise pop scored as chain x2 (carry kept)',sv.score);
   // and a round with no pops before the rise starts at chain 1
   g=empty(); g[6][0]=n(2);
   L=load('normal',{grid:g,queue:[5,5,5,5],drops:1}); await sl(200);
   await dropAt(L,6); sv=saved(L,'normal');
-  ok(sv.score===25020,'no carry when the last drop popped nothing (25,020)',sv.score);
+  ok(sv.score===T.roundBonus+20*T.chainMult[0],'no carry when the last drop popped nothing',sv.score);
 
   // 3. Full Number Blast no longer clears an area
   g=empty(); g[5][0]=n(2); g[6][0]=n(2); g[5][1]=n(6); g[6][1]=n(6);
@@ -64,7 +70,7 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   await dropAt(L,6); sv=saved(L,'easy');
   const left=sv.grid.flat().filter(x=>x).length;
   ok(left===3,'the 6s survive next to a 2-2 blast (3 discs left)',left);
-  ok(sv.score===40,'no blast bonus: 2 discs x 2 x 10 = 40',sv.score);
+  ok(sv.score===2*2*T.perDisc*T.chainMult[0],'no blast bonus: 2 discs x 2 x perDisc x chain 1',sv.score);
 
   // 4. Power Blast: preview, move, fire, meter to 0
   g=empty(); for(let c=0;c<7;c++){g[6][c]=n(7);g[5][c]=n(6)} g[4][3]=n(5);

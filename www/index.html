@@ -183,7 +183,7 @@ var prog=document.getElementById('prog'), msg=document.getElementById('msg'), ov
 var cell=48, grid, queue, pp=0, meter=0, aim=false, skipBonus=false, mode='easy', col=3, drops, dropsMax, level, score, best=0, busy=false, dead=false, won=false, uid=0, els={}, games={};
 
 var MODES={easy:{n:'Easy',pre:3,blast:1,power:1,gray:1,tag:"Next 3 discs shown. If you're good enough, you might play forever."},normal:{n:'Normal',pre:1,blast:1,power:1,gray:2,tag:"Next disc shown, and gray discs take two breaks. You'll lose eventually."},hard:{n:'Difficult',pre:0,blast:0,power:0,gray:2,tag:'No next disc, no Power Blast, and gray discs take two breaks. You might lose immediately.'}};
-var DEF={perDisc:10,chainMult:[1,2,4,10,20,50,150,600,3000,18000],blastW:[1,2,3,4,5,6,7],blastH:[1,2,2,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:25000,boardClear:100000,thresholds:[500000,1000000,2000000,4000000,8000000,16000000,32000000],chargeAll:0,dropsPerRound:5,maxScore:999999999999};
+var DEF={perDisc:10,chainMult:[2,4,8,16,32,64,128,256,512,1024],blastW:[1,2,3,4,5,6,7],blastH:[1,2,2,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:50000,boardClear:100000,thresholds:[500000,1000000,2000000,4000000,8000000,16000000,32000000],chargeAll:1,dropsPerRound:5,maxScore:999999999};
 var MAXSAFE=9007199254740991, WIN_MSG="Congratulations, you're certainly persistent";
 var CFG=JSON.parse(JSON.stringify(DEF)), scores=[];
 try{scores=JSON.parse(localStorage.getItem('ufs_scores')||'[]')}catch(e){}
@@ -439,40 +439,40 @@ var SFX=(function(){
 
   // id, name, when it plays, default variant, variants {key:[label, fn(t, arg)]}
   var LIB=[
-    ['drop','Disc lands','Your dropped disc lands in its column','thud',{
+    ['drop','Disc lands','Your dropped disc lands in its column','tick',{
       thud:['Soft thud',function(t){tone(t,'sine',170,70,.08,.003,.35,.1)}],
       tick:['Wood tick',function(t){burst(t,'bandpass',1800,3,.001,.3,.02);tone(t,'sine',900,0,0,.001,.06,.03)}],
       plunk:['Plunk',function(t){tone(t,'triangle',330,250,.05,.003,.25,.12)}],
       clack:['Stone clack',function(t){burst(t,'bandpass',1100,5,.001,.45,.035);tone(t,'square',260,0,0,.001,.04,.03)}]}],
-    ['pop','Number pop','Each numbered disc that pops (one per disc, higher numbers pop higher)','bubble',{
+    ['pop','Number pop','Each numbered disc that pops (one per disc, higher numbers pop higher)','marimba',{
       bubble:['Bubble pop',function(t,v){var f=380+v*55+rnd(0,30);tone(t,'sine',f*1.9,f*.55,.08,.003,.32,.09);burst(t,'highpass',3000,.7,.001,.05,.02)}],
       click:['Crisp click',function(t,v){burst(t,'bandpass',2500+v*150,2,.001,.5,.025);tone(t,'sine',1200+v*60,0,0,.001,.1,.03)}],
       marimba:['Marimba',function(t,v){note(t,deg(v-1),'sine',.3,.25);tone(t,'sine',hz(deg(v-1))*4,0,0,.002,.06,.06)}],
       glass:['Glass tink',function(t,v){var f=1400+v*90;tone(t,'triangle',f,0,0,.002,.18,.18);tone(t,'sine',f*2.7,0,0,.002,.05,.12)}]}],
-    ['crack','Gray disc cracks','First of two breaks on a gray disc (Normal and Difficult)','rock',{
+    ['crack','Gray disc cracks','First of two breaks on a gray disc (Normal and Difficult)','crunch',{
       rock:['Rock crack',function(t,k){var v=Math.min(1,.6+.15*(k-1));tone(t,'triangle',140,55,.12,.002,.35*v,.16);for(var i=0;i<4;i++)burst(t+i*.022+rnd(0,.012),'bandpass',rnd(700,2100),1.4,.001,.5*v,rnd(.05,.09));burst(t+.1,'lowpass',900,.7,.004,.18*v,.12)}],
       ice:['Ice crack',function(t){for(var i=0;i<3;i++)burst(t+i*.015,'bandpass',rnd(3000,5500),4,.001,.35,.04);tone(t,'sine',2600,900,.1,.002,.06,.12)}],
       thump:['Heavy thump',function(t){tone(t,'sine',110,45,.18,.003,.5,.22);burst(t,'lowpass',400,.7,.003,.25,.12)}],
       crunch:['Gravel crunch',function(t){for(var i=0;i<7;i++)burst(t+rnd(0,.12),'bandpass',rnd(400,3000),2,.001,.3,rnd(.02,.05))}]}],
-    ['snap','Gray disc opens','A gray disc breaks open and shows its number','snap',{
+    ['snap','Gray disc opens','A gray disc breaks open and shows its number','twig',{
       snap:['Sharp snap',function(t){burst(t,'highpass',2600,.8,.0008,.75,.045);tone(t,'square',1500,520,.05,.001,.12,.06);burst(t+.012,'bandpass',4200,3,.0008,.3,.03)}],
       twig:['Twig snap',function(t){burst(t,'bandpass',1800,6,.0008,.7,.03);burst(t+.03,'bandpass',2400,6,.0008,.4,.025)}],
       pluck:['Bright pluck',function(t){tone(t,'triangle',880,0,0,.002,.3,.18);tone(t,'sine',1760,0,0,.002,.08,.1)}],
       shatter:['Shatter',function(t){for(var i=0;i<6;i++)burst(t+i*.025,'highpass',rnd(3000,7000),1,.001,.45-i*.06,.05)}]}],
-    ['chain','Chain step','Every chain step from x2 on; climbs higher as the chain grows','scale',{
+    ['chain','Chain step','Every chain step from x2 on; climbs higher as the chain grows','bell',{
       scale:['Rising scale',function(t,st){var s0=Math.min(st,16)-2;for(var i=0;i<3;i++){var semi=deg(s0+i*2)-12+3;note(t+i*.07,semi,'triangle',.28,i===2?.32:.14);tone(t+i*.07,'sine',hz(semi)*2,0,0,.005,.07,i===2?.25:.1)}}],
       arp:['Arpeggio',function(t,st){var b=Math.min((st-2)*2,24)-12;run(t,[b,b+4,b+7,b+12],.06,'square',.08,.1,.3)}],
       bell:['Single bell',function(t,st){var semi=deg(Math.min(st,16)+1)-12;tone(t,'sine',hz(semi),0,0,.003,.3,.6);tone(t,'sine',hz(semi)*2.76,0,0,.003,.08,.3)}],
       sweep:['Power sweep',function(t,st){var m=Math.pow(2,(Math.min(st,16)-2)/4);tone(t,'sawtooth',200*m,800*m,.25,.01,.07,.25);tone(t,'sine',400*m,1600*m,.25,.01,.1,.25)}]}],
-    ['round','Round complete','The last drop of a round, when the round bonus is paid','chime',{
+    ['round','Round complete','The last drop of a round, when the round bonus is paid','fanfare',{
       chime:['Two-note chime',function(t){note(t,7,'sine',.25,.3);note(t+.12,12,'sine',.25,.45)}],
       coin:['Coin',function(t){tone(t,'square',988,0,0,.002,.08,.08);tone(t+.08,'square',1319,0,0,.002,.08,.35)}],
       fanfare:['Short fanfare',function(t){run(t,[0,4,7,12],.09,'triangle',.22,.12,.4)}]}],
-    ['rise','Gray row rises','A new row of gray discs pushes up from the bottom','rumble',{
+    ['rise','Gray row rises','A new row of gray discs pushes up from the bottom','slide',{
       rumble:['Rumble',function(t){burst(t,'lowpass',220,.8,.05,.5,.45);tone(t,'sawtooth',55,70,.4,.05,.08,.4)}],
       slide:['Slide up',function(t){tone(t,'sine',140,320,.35,.02,.25,.35)}],
       clunk:['Clunk',function(t){tone(t,'square',90,60,.06,.003,.15,.12);burst(t,'lowpass',600,.7,.002,.35,.08)}]}],
-    ['clear','Board cleared','You empty the whole board and get the empty-board bonus','fanfare',{
+    ['clear','Board cleared','You empty the whole board and get the empty-board bonus','chord',{
       fanfare:['Big fanfare',function(t){run(t,[0,4,7,12,16,19,24],.07,'triangle',.22,.1,.7)}],
       sparkle:['Sparkle',function(t){for(var i=0;i<12;i++)tone(t+i*.04,'sine',rnd(1500,4000),0,0,.002,.1,.15)}],
       chord:['Full chord',function(t){[0,4,7,12].forEach(function(x){note(t,x,'triangle',.14,1)})}]}],
@@ -480,7 +480,7 @@ var SFX=(function(){
       ding:['Ding',function(t,tier){var semi=12+deg(tier||1);tone(t,'sine',hz(semi),0,0,.003,.3,.6);tone(t,'sine',hz(semi)*2,0,0,.003,.08,.3)}],
       blip:['Rising blip',function(t,tier){tone(t,'square',600,1200+(tier||1)*100,.12,.005,.08,.12)}],
       charge:['Charge-up',function(t,tier){var b=deg(tier||1);note(t,b,'triangle',.2,.12);note(t+.1,b+7,'triangle',.25,.3)}]}],
-    ['blast','Power Blast fires','You press Blast! and the discs break','boom',{
+    ['blast','Power Blast fires','You press Blast! and the discs break','zap',{
       boom:['Boom',function(t,tier){var v=.5+.07*(tier||1);burst(t,'lowpass',300,.7,.005,v,.6);tone(t,'sine',120,35,.5,.005,v,.6)}],
       laser:['Laser',function(t){tone(t,'sawtooth',1800,120,.35,.005,.12,.35)}],
       zap:['Zap',function(t){tone(t,'square',220,1600,.08,.002,.1,.08);burst(t+.05,'highpass',2000,.7,.002,.4,.25)}],
@@ -489,19 +489,19 @@ var SFX=(function(){
       bonk:['Bonk',function(t){tone(t,'sine',220,120,.12,.003,.35,.15)}],
       buzz:['Buzz',function(t){tone(t,'square',110,0,0,.005,.1,.15)}],
       double:['Double tick',function(t){burst(t,'bandpass',900,3,.001,.3,.03);burst(t+.08,'bandpass',900,3,.001,.3,.03)}]}],
-    ['over','Game over','The board fills up and the game ends','descend',{
+    ['over','Game over','The board fills up and the game ends','gong',{
       descend:['Falling notes',function(t){run(t,[7,4,0,-5],.25,'triangle',.22,.25,.9)}],
       gong:['Gong',function(t){tone(t,'sine',98,0,0,.01,.5,2.2);tone(t,'sine',98*2.4,0,0,.01,.15,1.5)}],
       wah:['Wah-wah',function(t){tone(t,'sawtooth',300,150,.6,.02,.08,.6);tone(t+.6,'sawtooth',220,100,.9,.02,.08,.9)}]}],
-    ['win','You win','Your score reaches the final total score','fanfare',{
+    ['win','You win','Your score reaches the final total score','sparkle',{
       fanfare:['Victory fanfare',function(t){run(t,[0,4,7,12,7,12,16,19,24],.1,'triangle',.24,.12,1.2)}],
       sparkle:['Rising sparkle',function(t){for(var i=0;i<20;i++)tone(t+i*.05,'sine',hz(deg(i)),0,0,.003,.12,.2)}],
       roll:['Chord roll',function(t){[0,4,7,12,16].forEach(function(x,i){note(t+i*.05,x,'triangle',.16,1.5)})}]}],
-    ['record','New high score','Your final score is the best for that mode','jingle',{
+    ['record','New high score','Your final score is the best for that mode','chime',{
       jingle:['Jingle',function(t){run(t,[7,9,11,12,16],.09,'square',.08,.1,.4)}],
       chime:['Chime cascade',function(t){run(t,[12,16,19,24],.12,'sine',.22,.3,.8)}],
       cheer:['Crowd-ish cheer',function(t){burst(t,'bandpass',1200,.6,.15,.25,1.2);run(t,[0,4,7,12],.08,'triangle',.15,.1,.5)}]}],
-    ['ui','Buttons and tabs','Tapping tabs, mode buttons and Power Blast buttons','none',{
+    ['ui','Buttons and tabs','Tapping tabs, mode buttons and Power Blast buttons','click',{
       click:['Soft click',function(t){burst(t,'highpass',3000,.7,.0008,.15,.015)}],
       tick:['Tick',function(t){tone(t,'sine',1500,0,0,.001,.08,.03)}]}]
   ];

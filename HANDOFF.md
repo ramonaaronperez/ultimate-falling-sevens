@@ -1,6 +1,6 @@
 # Ultimate Falling Sevens: session handoff
 
-Last updated: Dec 1, 2026 (late evening). Read this first in a new session, then build guide section 8.
+Last updated: Dec 2, 2026 (morning). Read this first in a new session, then build guide section 8.
 
 ## Where things are
 
@@ -32,21 +32,21 @@ Blocked from Claude sessions: repo secrets and Pages settings APIs, GraphQL (`gh
 - Rounds of 5 drops (tunable); round bonus, then a gray row rises. **Chains carry over a round end.**
 - Gray discs: Easy 1 break; Normal/Difficult 2 breaks (first shows the **gem crack image**, second reveals the number).
 - **No Full Number Blast** (area explosions and x100 bonus both removed). Pop score = disc number × discs popped × perDisc × chain multiplier.
-- **Power Blast**: meter charges from chain steps 2+. Shapes by level from Break sizes.xlsx: 1×1, 2×2, 3 wide×2 tall, 4×4, 5×5, 6×6, 7×7 (full board) — `CFG.blastW/blastH`. Press Power Blast → preview outlines the discs → drag/tap/arrow keys to move → Blast! (or Enter). Uses the whole meter (→ 0). Cancel keeps the charge.
+- **Power Blast**: meter charges from every point (`chargeAll: 1`, decided Dec 2, S-03). Shapes by level from Break sizes.xlsx: 1×1, 2×2, 3 wide×2 tall, 4×4, 5×5, 6×6, 7×7 (full board) — `CFG.blastW/blastH`. Press Power Blast → preview outlines the discs → drag/tap/arrow keys to move → Blast! (or Enter). Uses the whole meter (→ 0). Cancel keeps the charge.
 - Modes: Easy (3 next shown), Normal (1 next), Difficult (none, no Power Blast). Saved game per mode.
 - Scores: top 10 per mode with 3-letter initials; leaderboards reset Dec 1 (`LEADERBOARD_RESET_AT`). Synced across devices only in the Claude-hosted copy (artifact db); elsewhere local.
-- **Sounds tab**: 15 game moments, 3–4 synthesized choices each + None, volume. Picks in localStorage `ufs_sfx`. Defaults in the `LIB` table in `index.html` (4th field of each entry).
+- **Sounds tab**: 15 game moments, 3–4 synthesized choices each + None, volume. Picks in localStorage `ufs_sfx`. Defaults (4th field of each `LIB` entry) are Ramon's picks as of Dec 2: Wood tick, Marimba, Gravel crunch, Twig snap, Single bell, Short fanfare, Slide up, Full chord, Ding, Zap, Bonk, Gong, Rising sparkle, Chime cascade, Soft click. A test checks these.
+- **Tuning (Dec 2)**: chainMult doubles 2,4,8…1024 (so a single pop = x2), roundBonus 50,000, maxScore 999,999,999. `DEF` = `tuning.json`; a test enforces it, and the scoring tests read `tuning.json`.
 - Header (title, tabs, mode row with Sound On/Off, score row) matches the game width at every screen size; labels auto-shrink.
 - Android: Capacitor 9, `com.ramonperez.fallingsevens`, "Falling Sevens", portrait, signed with the sideload key (secret `SIDELOAD_KEYSTORE_B64`, password `fallingsevens`). Ramon has installed it on his phone.
 
 ## Next up (in order)
 
-1. **Sounds**: Ramon goes through the Sounds tab and picks one for each moment. Then bake his picks in as the defaults (edit the 4th field of each `LIB` entry), and add or replace variants he doesn't like. He may also want sounds made from audio files later.
-2. **Open decision S-03**: should the Power Blast meter charge only from chain steps 2+ (current) or from every point?
-3. **Playtest each mode (S-06)**, then bake final numbers into `tuning.json` + `DEF` (S-07).
-4. Backlog: better pop/chain animations + floating score text (U-04), Power Blast charge animation (U-05), remember last tab (U-07), pause/resume (G-07), stats page (X-01), daily seeded board (M-05), sync in-progress games across devices (M-04).
-5. Store path: Microsoft Store via PWABuilder with the Pages URL (free individual account) → Google Play ($25, 12 testers × 14 days for a new personal account, needs a privacy policy and a separate upload key) → Apple ($99/yr, needs a Mac or cloud build). Keep "Drop7" out of names and listings.
+1. **Playtest each mode (S-06)** with the Dec 2 tuning, then bake final numbers into `tuning.json` + `DEF` (S-07). Any `tuning.json` edit made through tune.html must be followed by syncing `DEF` (or `npm test` fails).
+2. Sounds follow-ups (optional): new variants for any moment Ramon still dislikes; sounds from audio files.
+3. Backlog: better pop/chain animations + floating score text (U-04), Power Blast charge animation (U-05), remember last tab (U-07), pause/resume (G-07), stats page (X-01), daily seeded board (M-05), sync in-progress games across devices (M-04).
+4. Store path: Microsoft Store via PWABuilder with the Pages URL (free individual account) → Google Play ($25, 12 testers × 14 days for a new personal account, needs a privacy policy and a separate upload key) → Apple ($99/yr, needs a Mac or cloud build). Keep "Drop7" out of names and listings.
 
 ## Starter prompt for a new session
 
-> Read HANDOFF.md in ramonaaronperez/ultimate-falling-sevens and section 8 of the UFS build guide. Then let's tweak the sounds: walk me through each of the 15 sound moments.
+> Read HANDOFF.md in ramonaaronperez/ultimate-falling-sevens and section 8 of the UFS build guide. Then let's playtest the modes with the current tuning (S-06).
