@@ -18,7 +18,7 @@ Last updated: Dec 2, 2026 (morning). Read this first in a new session, then buil
 ## How to work
 
 1. Clone the repo, edit `www/`.
-2. `npm ci && npm test` (jsdom: 39 game checks, admin tool check, ~700-drop fuzz). Needs Node 24 for the Capacitor CLI; tests run on Node 22+.
+2. `npm ci && npm test` (jsdom: 41 game checks, admin tool check, ~700-drop fuzz). Needs Node 24 for the Capacitor CLI; tests run on Node 22+.
 3. For layout changes, screenshot with Playwright at 320/390/430/768/1366 px wide (serve `www/` with `python3 -m http.server`).
 4. Push to `main`: GitHub Actions builds the APK (Actions → Build Android APK → Artifacts) and publishes Pages. Start a run by hand with `gh api -X POST repos/ramonaaronperez/ultimate-falling-sevens/actions/workflows/<file>.yml/dispatches -f ref=main`.
 5. Bump `VERSION` in `www/sw.js` when `www/` changes, so installed web copies update.
