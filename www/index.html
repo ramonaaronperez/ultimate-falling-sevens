@@ -124,7 +124,8 @@ td.bl{background:rgba(242,176,30,.25);font-weight:700}
 .title,.tabs,.modes,.hud{width:var(--gw,360px);max-width:100%;box-sizing:border-box}
 .tabs{flex-wrap:nowrap;padding:10px 0 0;gap:6px}
 .modes,.hud{flex-wrap:nowrap}
-.tabs button,.modes button{flex:1 1 0;min-width:0;padding:7px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(.7rem,calc(var(--gw,360px)/27),1rem)}
+.tabs,.modes{font-size:15px}
+.tabs button,.modes button{flex:1 1 0;min-width:0;padding:7px 3px;white-space:nowrap;overflow:hidden;font-size:inherit}
 .stat{flex:1 1 0;min-width:0;justify-content:center}
 #modes #snd,#modes #snd.on{background:var(--panel);color:var(--ink);border:1px dashed var(--line)}
 @media (prefers-reduced-motion:reduce){.disc,.disc i,.ghost,#colhi{transition:none}.disc.tgt i{animation:none}}
@@ -132,7 +133,7 @@ td.bl{background:rgba(242,176,30,.25);font-weight:700}
 </head>
 <body>
 <h1 class="title">Ultimate Falling Sevens</h1>
-<div class="tabs"><button class="on" data-t="play">Play</button><button data-t="scores">Scores</button><button data-t="sounds">Sounds</button><button data-t="info">Info</button></div>
+<div class="tabs"><button class="on" data-t="play">Play</button><button data-t="scores">High Scores</button><button data-t="sounds">Sounds</button><button data-t="info">Info</button></div>
 <div id="v-play" class="view">
 <div class="modes" id="modes"><button data-m="easy">Easy</button><button data-m="normal">Normal</button><button data-m="hard">Difficult</button><button id="snd" aria-pressed="true" title="Sound on/off">Sound: On</button></div>
 <div class="note" id="modedesc"></div>
@@ -171,7 +172,7 @@ td.bl{background:rgba(242,176,30,.25);font-weight:700}
 <h3>Final score</h3><ul><li>Scores stop at the final total score (999,999,999,999 by default, set in the Tuning tab). Reach it and you win the game.</li></ul>
 </div></div>
 <div id="v-sounds" class="view" hidden><h2>Sounds</h2><div class="note">Pick the sound for every moment in the game. Play hears it; your picks save automatically.</div><div class="row"><label for="sndvol">Volume</label><div class="ins"><input type="range" id="sndvol" min="0" max="100" step="1"></div></div><div id="sndlist"></div><button id="sndreset">Reset all sounds to defaults</button></div>
-<div id="v-scores" class="view" hidden><h2>High scores</h2><div class="note" id="sync-hs"></div><ol id="hs"></ol><button id="clrhs">Clear scores</button></div>
+<div id="v-scores" class="view" hidden><h2>High Scores</h2><div class="note" id="sync-hs"></div><ol id="hs"></ol><button id="clrhs">Clear scores</button></div>
 <script>
 (function(){
 "use strict";
@@ -575,6 +576,12 @@ function setCell(c){
   var gw=s+4+12+8; document.documentElement.style.setProperty('--gw',gw+'px');
   var ti=document.querySelector('.title'), fs=Math.min(44,gw/15.5); ti.style.fontSize=fs+'px';   // fit the title to the game width
   while(fs>10&&ti.scrollWidth>ti.clientWidth+1){fs-=.5;ti.style.fontSize=fs+'px'}
+  // tab and mode labels: largest size at which every label fits its button
+  ['.tabs','#modes'].forEach(function(sel){
+    var row=document.querySelector(sel), bs=row.querySelectorAll('button'), f=Math.min(16,Math.max(11,gw/24));
+    var over=function(){for(var i=0;i<bs.length;i++)if(bs[i].offsetParent&&bs[i].scrollWidth>bs[i].clientWidth+1)return true;return false};
+    row.style.fontSize=f+'px'; while(f>9&&over()){f-=.5;row.style.fontSize=f+'px'}
+  });
 }
 function layout(){
   var vp=document.getElementById('v-play'), vw=document.documentElement.clientWidth||innerWidth;
