@@ -33,7 +33,8 @@ body{min-height:100vh;background:var(--bg);color:var(--ink);font-family:"Trebuch
 .stat b{display:block;font-size:.95rem;font-variant-numeric:tabular-nums}
 .stat span{font-size:.68rem;color:var(--mute);order:-1}
 .stage{position:relative;padding-top:var(--cell,48px)}
-#board{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:12px;overflow:visible;cursor:pointer;
+*{-webkit-tap-highlight-color:transparent}  /* no blue/green whole-board flash on tap (Android/WebView) */
+#board{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;background:var(--panel);border:2px solid var(--line);border-radius:12px;overflow:visible;cursor:pointer;
   background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
   background-size:var(--cell) var(--cell);box-sizing:content-box}
 #colhi{position:absolute;top:0;bottom:0;left:0;width:var(--cell);background:rgba(127,127,160,.12);pointer-events:none;transition:transform .08s}
@@ -183,7 +184,7 @@ var prog=document.getElementById('prog'), msg=document.getElementById('msg'), ov
 var cell=48, grid, queue, pp=0, meter=0, aim=false, skipBonus=false, mode='easy', col=3, drops, dropsMax, level, score, best=0, busy=false, dead=false, won=false, uid=0, els={}, games={};
 
 var MODES={easy:{n:'Easy',pre:3,blast:1,power:1,gray:1,tag:"Next 3 discs shown. If you're good enough, you might play forever."},normal:{n:'Normal',pre:1,blast:1,power:1,gray:2,tag:"Next disc shown, and gray discs take two breaks. You'll lose eventually."},hard:{n:'Difficult',pre:0,blast:0,power:0,gray:2,tag:'No next disc, no Power Blast, and gray discs take two breaks. You might lose immediately.'}};
-var DEF={perDisc:10,chainMult:[2,4,8,16,32,64,128,256,512,1024],blastW:[1,2,3,4,5,6,7],blastH:[1,2,2,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:50000,boardClear:100000,thresholds:[500000,1000000,2000000,4000000,8000000,16000000,32000000],chargeAll:1,dropsPerRound:5,maxScore:999999999};
+var DEF={perDisc:100,chainMult:[1,32,64,128,256,512,1024,2048,4096,8192],blastW:[1,2,3,4,5,6,7],blastH:[1,2,3,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:50000,boardClear:100000,thresholds:[500000,1000000,2000000,4000000,8000000,16000000,32000000],chargeAll:1,dropsPerRound:5,maxScore:999999999};
 var MAXSAFE=9007199254740991, WIN_MSG="Congratulations, you're certainly persistent";
 var CFG=JSON.parse(JSON.stringify(DEF)), scores=[];
 try{scores=JSON.parse(localStorage.getItem('ufs_scores')||'[]')}catch(e){}
@@ -234,7 +235,7 @@ function useTuning(o,src){var keep=CFG;CFG=JSON.parse(JSON.stringify(DEF));var r
 /* ---- persistence: localStorage always, plus the per-user db when the viewer has it ---- */
 var SYNC={db:null,uid:null,state:'local',ready:{scores:false},q:{},busy:{},clearedAt:0};
 try{SYNC.clearedAt=+localStorage.getItem('ufs_clear_t')||0}catch(e){}
-var LEADERBOARD_RESET_AT=1796178000000;   // 2026-12-02 02:20 UTC: leaderboards restarted for the new scoring
+var LEADERBOARD_RESET_AT=1796268032225;   // 2026-12-03 UTC: leaderboards cleared again for the Dec 2 tuning (Ramon's request)
 if(SYNC.clearedAt<LEADERBOARD_RESET_AT){SYNC.clearedAt=LEADERBOARD_RESET_AT;scores=scores.filter(function(x){return x&&x.d>LEADERBOARD_RESET_AT});try{localStorage.setItem('ufs_scores',JSON.stringify(scores));localStorage.setItem('ufs_clear_t',String(SYNC.clearedAt))}catch(e){}best=bestFor()}
 function syncNote(){
   var t=SYNC.state==='on'?'Synced across your devices.':SYNC.state==='wait'?'Connecting to sync\u2026':SYNC.state==='err'?'Sync problem. Your data is still saved on this device.':'Saved on this device only.';
@@ -395,7 +396,7 @@ applyCfg();
 /* ---- sound: every effect is synthesized with Web Audio (no files) and each game moment's sound is player-selectable.
    Storage: ufs_sound (on/off), ufs_vol (0-1), ufs_sfx ({event: variant}). Add a variant by adding a [label, fn] pair below. ---- */
 var SFX=(function(){
-  var ctx=null, master=null, nbuf=null, on=true, vol=.7, picks={};
+  var ctx=null, master=null, nbuf=null, on=true, vol=.7, picks={}, vscale=1;
   try{
     on=localStorage.getItem('ufs_sound')!=='0';
     var sv=localStorage.getItem('ufs_vol'); if(sv!==null&&isFinite(+sv))vol=Math.max(0,Math.min(1,+sv));
@@ -416,7 +417,7 @@ var SFX=(function(){
   }
   function env(t,att,peak,dec){
     var g=ctx.createGain(); g.gain.setValueAtTime(.0001,t);
-    g.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),t+att); g.gain.exponentialRampToValueAtTime(.0001,t+att+dec);
+    g.gain.exponentialRampToValueAtTime(Math.max(.0002,peak*vscale),t+att); g.gain.exponentialRampToValueAtTime(.0001,t+att+dec);
     g.connect(master); return g;
   }
   // oscillator: type, start Hz, end Hz (0 = steady), glide time, attack, peak, decay
@@ -514,6 +515,17 @@ var SFX=(function(){
     try{e[4][key][1](c.currentTime+.01+(delay||0),arg)}catch(x){}
   }
   function savePicks(){try{localStorage.setItem('ufs_sfx',JSON.stringify(picks))}catch(e){}}
+  // Chord for a multi-disc pop. Root: the chain bell's scale degree on chain steps 2+ (so they sound together),
+  // otherwise the most common popped number (ties -> higher). Voices: triad, + octave at 4+ discs, + tenth at 6+.
+  // Pop variants take the disc number as pitch (Marimba: scale degree v-1), so v = root+1 / +3 / +5 ... gives a diatonic chord.
+  function chord(k,vals,step,delay,force){
+    var root;
+    if(step>1)root=Math.min(step,16)+1;
+    else{var cnt={},best=vals[0];vals.forEach(function(v){cnt[v]=(cnt[v]||0)+1;if(cnt[v]>cnt[best]||(cnt[v]===cnt[best]&&v>best))best=v});root=best-1}
+    var offs=[0,2,4]; if(vals.length>=4)offs.push(7); if(vals.length>=6)offs.push(9);
+    vscale=1.2/Math.sqrt(offs.length);
+    try{offs.forEach(function(o,i){fire('pop',k,root+o+1,(delay||0)+i*.012,force)})}finally{vscale=1}
+  }
   var api={
     get on(){return on}, get vol(){return vol},
     set:function(v){on=!!v;try{localStorage.setItem('ufs_sound',on?'1':'0')}catch(e){} if(on)ac()},
@@ -523,7 +535,7 @@ var SFX=(function(){
     // Sounds tab: plays the current pick even with sound switched off, with a typical argument
     preview:function(ev){
       var k=pickOf(ev); if(k==='none')return;
-      if(ev==='pop'){[3,5,7].forEach(function(v,i){fire('pop',k,v,i*.035,true)});return}
+      if(ev==='pop'){fire('pop',k,5,0,true);chord(k,[3,3,3,3],1,.45,true);return}
       fire(ev,k,SAMPLE[ev],0,true);
     },
     pick:pickOf,
@@ -533,7 +545,8 @@ var SFX=(function(){
       var o=Object.keys(e[4]).map(function(k){return [k,e[4][k][0]]}); o.push(['none','None (silent)']);
       return {id:e[0],name:e[1],when:e[2],def:e[3],options:o};
     })},
-    pop:function(vals){for(var i=0;i<Math.min(vals.length,10);i++)api.play('pop',vals[i],i*.035)},
+    // one disc: one pop. Several at once: one chord (in the chosen pop sound) that fits the chain bell.
+    pop:function(vals,step){if(!vals.length)return;var k=pickOf('pop');if(k==='none')return;if(vals.length===1){fire('pop',k,vals[0]);return}chord(k,vals,step||1,0)},
     gray:function(cr,sn){if(cr)api.play('crack',cr);if(sn)api.play('snap',sn,cr?.06:0)},
     chain:function(step){api.play('chain',step)}
   };
@@ -723,7 +736,7 @@ async function resolve(startChain){
     gain(pts);
     say((chain>1?'Chain \u00d7'+chain+'  ':'')+'+'+pts.toLocaleString(),chain>1);
     m.forEach(function(p){var d=grid[p[0]][p[1]];var el=els[d.id];if(el)el.classList.add('pop')});
-    SFX.pop(numsOf(m)); if(chain>1)SFX.chain(chain);
+    SFX.pop(numsOf(m),chain); if(chain>1)SFX.chain(chain);
     ui(); await sleep(230);
     m.forEach(function(p){grid[p[0]][p[1]]=null});
     revealAround(m);

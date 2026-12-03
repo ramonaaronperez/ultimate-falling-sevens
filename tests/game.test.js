@@ -1,6 +1,7 @@
 const {JSDOM}=require('jsdom');const fs=require('fs');
 const html=fs.readFileSync(''+require('path').join(__dirname,'../www/')+'index.html','utf8');
 let pass=0,fail=0;const ok=(c,m,x)=>{if(c)pass++;else{fail++;console.log('FAIL',m,x===undefined?'':x)}};
+const RESET=+html.match(/LEADERBOARD_RESET_AT=(\d+)/)[1];
 const T=JSON.parse(fs.readFileSync(require('path').join(__dirname,'../www/tuning.json'),'utf8')).cfg;
 const sl=ms=>new Promise(r=>setTimeout(r,ms));
 let lastWin=null;
@@ -51,18 +52,27 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   // 1b. baked-in sound defaults
   { const want={drop:'tick',pop:'marimba',crack:'crunch',snap:'twig',chain:'bell',round:'fanfare',rise:'slide',clear:'chord',ready:'ding',blast:'zap',nope:'bonk',over:'gong',win:'sparkle',record:'chime',ui:'click'};
     const F=load(); await sl(200); F.d.querySelector('[data-t="sounds"]').click(); const bad=Object.keys(want).filter(k=>F.d.querySelector('select[data-ev="'+k+'"]').value!==want[k]); ok(bad.length===0,'sound defaults are Ramon\'s picks',bad.join(',')); }
+  // 1c. several discs popping at once play one chord, not one pop per disc
+  { const g=empty(); g[6][0]=n(4); g[6][1]=n(4); g[6][2]=n(4); g[6][6]=n(7);
+    const C=load('easy',{grid:g,queue:[4,4,4,4]}); await sl(200);
+    { const w=C.w,A=w.AudioContext; w.AudioContext=class extends A{createOscillator(){const o=super.createOscillator();o.start=t=>(w.__st=w.__st||[]).push(t);return o}} }
+    await dropAt(C,3);
+    const st=(C.w.__st||[]).slice(1);   // [0] = the landing tick (scheduled +0.18); the rest are the pop
+    const sv=saved(C,'easy'); ok(sv.grid.flat().filter(x=>x).length===1,'the four 4s popped',sv.grid.flat().filter(x=>x).length);
+    ok(st.length>0&&Math.max(...st)<0.06,'4-disc pop is one chord (all voices start within 50 ms)',st.map(x=>x.toFixed(3)).join(',')); }
+  ok(/\*\{-webkit-tap-highlight-color:transparent\}/.test(html)&&/#board\{-webkit-user-select:none/.test(html),'no whole-board tap flash (tap highlight off on the board)');
   // 2. chain carries over the round end
   let g=empty(); g[6][0]=n(2);
   L=load('normal',{grid:g,queue:[1,1,1,1],drops:1}); await sl(200);
   await dropAt(L,6);
   let sv=saved(L,'normal');
   ok(sv.level===2,'round advanced',sv.level);
-  ok(sv.score===T.roundBonus+25*T.chainMult[1],'post-rise pop scored as chain x2 (carry kept)',sv.score);
+  ok(sv.score===T.roundBonus+T.perDisc*(1*T.chainMult[0]+2*T.chainMult[1]),'post-rise pop scored as chain x2 (carry kept)',sv.score);
   // and a round with no pops before the rise starts at chain 1
   g=empty(); g[6][0]=n(2);
   L=load('normal',{grid:g,queue:[5,5,5,5],drops:1}); await sl(200);
   await dropAt(L,6); sv=saved(L,'normal');
-  ok(sv.score===T.roundBonus+20*T.chainMult[0],'no carry when the last drop popped nothing',sv.score);
+  ok(sv.score===T.roundBonus+2*T.perDisc*T.chainMult[0],'no carry when the last drop popped nothing',sv.score);
 
   // 3. Full Number Blast no longer clears an area
   g=empty(); g[5][0]=n(2); g[6][0]=n(2); g[5][1]=n(6); g[6][1]=n(6);
@@ -75,7 +85,7 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   // 4. Power Blast: preview, move, fire, meter to 0
   g=empty(); for(let c=0;c<7;c++){g[6][c]=n(7);g[5][c]=n(6)} g[4][3]=n(5);
   L=load('easy',{grid:g,queue:[4,4,4,4],meter:2500000}); await sl(200);   // tier 3 (3x3)
-  ok(/3×2 blast/.test(L.d.getElementById('pname').textContent),'meter shows the 3x2 level',L.d.getElementById('pname').textContent);
+  ok(new RegExp(T.blastW[2]+'×'+T.blastH[2]+' blast').test(L.d.getElementById('pname').textContent),'meter shows the level-3 shape from tuning.json',L.d.getElementById('pname').textContent);
   const ub=L.d.getElementById('usep'); ok(ub.textContent==='Power Blast'&&!ub.disabled,'button reads Power Blast');
   ub.click(); await sl(20);
   ok(ub.textContent==='Blast!'&&!L.d.getElementById('cancelp').hidden,'aim mode: Blast! + Cancel');
@@ -95,7 +105,7 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   ok(L.errs.length===0,'no errors during blast',L.errs);
 
   // 5. new: tuning tab gone, Sound in mode row, widths, leaderboard reset, test tuning, Excel shapes
-  L=load(null,null,w=>{w.localStorage.setItem('ufs_scores',JSON.stringify([{s:999,r:3,d:1796000000000,m:'easy',n:'OLD'},{s:5,r:1,d:1796179000000,m:'easy'}]))}); await sl(200);
+  L=load(null,null,w=>{w.localStorage.setItem('ufs_scores',JSON.stringify([{s:999,r:3,d:RESET-1e8,m:'easy',n:'OLD'},{s:5,r:1,d:RESET+1000,m:'easy'}]))}); await sl(200);
   ok(!L.d.querySelector('[data-t="tune"]')&&!L.d.getElementById('v-tune'),'Tuning tab removed from the game');
   ok(L.d.querySelectorAll('.tabs button').length===4,'4 tabs: Play, High scores, Sounds, Info');
   ok(L.d.getElementById('snd').parentElement.id==='modes','Sound button sits in the mode row');

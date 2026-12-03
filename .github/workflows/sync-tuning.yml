@@ -1,0 +1,57 @@
+name: Sync built-in tuning (DEF) from tuning.json
+
+# When www/tuning.json changes (e.g. saved from tune.html), copy its values into DEF in
+# www/index.html, bump the service-worker VERSION, commit, then rebuild the web version and APK.
+# Commits made with GITHUB_TOKEN don't trigger other workflows, so the rebuilds are dispatched here.
+
+on:
+  push:
+    branches: [main]
+    paths: ['www/tuning.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-tuning
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sync DEF
+        id: sync
+        run: |
+          node scripts/sync-tuning.js
+          if git diff --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Commit and push
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add www/index.html www/sw.js
+          git commit -m "Sync DEF with tuning.json (automatic)"
+          for i in 1 2 3; do
+            git push origin HEAD:main && break
+            git pull --rebase origin main
+          done
+
+      - name: Rebuild web version and APK
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run web-pages.yml --ref main
+          gh workflow run android-apk.yml --ref main
