@@ -174,7 +174,7 @@ td.bl{background:rgba(242,176,30,.25);font-weight:700}
 <h3>Popping</h3><ul><li>Drop the disc above the board into any column.</li><li>A numbered disc pops when its number equals the length of the unbroken row or column of discs it sits in (gray discs count toward that length).</li><li>Discs above a pop fall, and new pops can chain.</li><li>Chains carry over a round end: if the rising gray row sets off more pops, they continue the same chain count and multiplier.</li></ul>
 <h3>Gray discs and rounds</h3><ul><li>A pop next to a gray disc reveals its number. It takes two breaks in every mode: the first cracks it (a cut-gem pattern appears), the second reveals the number. Every cleared disc touching it counts as one break, so two discs popping next to it at once (say one above and one to the right) open it in one go.</li><li>A round is 5 drops by default (the red bar on the left shows moves remaining).</li><li>Chains earn extra moves in Easy and Normal: chain steps (any pop at chain step 2 or later) are counted through the game, and every few of them add one drop to the current round. Difficult gets no extra moves.</li><li>Each finished round pays a round bonus, then a row of 7 gray discs rises. Round 1 starts without one.</li></ul>
 
-<h3>Power Blast</h3><ul><li>Points from chain steps 2 and later charge the Power Blast meter. The more it holds, the bigger the blast. Levels 1-7 break a single disc, 2×2, 3 wide × 2 tall, 4×4, 5×5, 6×6, and finally the whole board.</li><li>Press Power Blast to see exactly which discs it will break. Drag it or tap where you want it (arrow keys work too), then press Blast!. Cancel keeps your charge.</li><li>Firing uses the whole meter and sets it back to 0.</li></ul>
+<h3>Power Blast</h3><ul><li>Points charge the Power Blast meter. The more it holds, the higher the level (1-7).</li><li>A level-N blast breaks up to N discs that you pick: level 1 breaks one disc, level 7 breaks seven.</li><li>Press Power Blast, tap the discs you want (tap again to unpick; arrow keys and Space work too), then press Blast!. Cancel keeps your charge.</li><li>Firing uses the whole meter and sets it back to 0, even if you pick fewer discs than the level allows.</li></ul>
 <h3>Scoring</h3><ul><li>Each pop: discs popped × number × 10, times the chain multiplier for that step.</li><li>Bonuses: round bonus, empty board bonus, and the empty board using a full-board Power Blast bonus.</li></ul>
 <h3>Modes</h3><ul><li>Easy: next 3 discs shown. If you're good enough, you might play forever.</li><li>Normal: next disc shown. You'll lose eventually.</li><li>Difficult: no next disc, no Power Blast and no extra moves from chains. You might lose immediately.</li><li>Each mode keeps its own game in progress. Switch modes any time and come back to the same board, score and round, even after closing the page. High scores are kept separately for each mode. If your score makes a mode's top 10, the end screen asks for your initials (up to 3 letters or numbers) to show on the leaderboard.</li></ul>
 <h3>Sound</h3><ul><li>Every moment in the game has its own sound, and you pick each one (or None) in the Sounds tab.</li><li>The Sound button at the top turns all sound on or off. Settings are remembered.</li></ul>
@@ -192,7 +192,7 @@ var prog=document.getElementById('prog'), msg=document.getElementById('msg'), ov
 var cell=48, grid, queue, pp=0, meter=0, chains=0, aim=false, skipBonus=false, mode='easy', col=3, drops, dropsMax, level, score, best=0, busy=false, dead=false, won=false, uid=0, els={}, games={};
 
 var MODES={easy:{n:'Easy',pre:3,blast:1,power:1,gray:2,chain:1,tag:"Next 3 discs shown. If you're good enough, you might play forever."},normal:{n:'Normal',pre:1,blast:1,power:1,gray:2,chain:1,tag:"Next disc shown. You'll lose eventually."},hard:{n:'Difficult',pre:0,blast:0,power:0,gray:2,chain:0,tag:'No next disc and no Power Blast. You might lose immediately.'}};
-var DEF={perDisc:100,chainMult:[1,32,64,128,256,512,1024,2048,4096,8192],blastW:[1,2,3,4,5,6,7],blastH:[1,2,3,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:30000,boardClear:100000,thresholds:[250000,500000,1000000,2000000,4000000,8000000,16000000],chargeAll:1,dropsPerRound:5,chainMoves:3,maxScore:999999999};
+var DEF={perDisc:100,chainMult:[1,32,64,128,256,512,1024,2048,4096,8192],blastW:[1,2,3,4,5,6,7],blastH:[1,2,3,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:30000,boardClear:100000,thresholds:[250000,500000,1000000,2000000,4000000,8000000,16000000],chargeAll:1,blastPick:1,dropsPerRound:5,chainMoves:3,maxScore:999999999};
 var MAXSAFE=9007199254740991, WIN_MSG="Congratulations, you're certainly persistent";
 var CFG=JSON.parse(JSON.stringify(DEF)), scores=[];
 try{scores=JSON.parse(localStorage.getItem('ufs_scores')||'[]')}catch(e){}
@@ -205,7 +205,7 @@ function cleanVal(k,x,cur){
   if(!isFinite(x))x=cur; x=Math.max(0,x);
   if(k==='dropsPerRound')x=Math.max(1,Math.min(50,Math.round(x)));
   else if(k==='blastW'||k==='blastH')x=Math.max(1,Math.min(7,Math.round(x)));
-  else if(k==='chargeAll')x=x?1:0;
+  else if(k==='chargeAll'||k==='blastPick')x=x?1:0;
   else if(k==='chainMoves')x=Math.min(10,Math.round(x));
   else if(k==='maxScore')x=Math.max(1000,Math.min(MAXSAFE,Math.floor(x)));
   else x=Math.min(x,1e15);
@@ -860,14 +860,29 @@ function area(r,c,t){   // the tapped cell sits at (or just up-left of) the shap
   var w=CFG.blastW[t-1], h=CFG.blastH[t-1];
   return {w:w,h:h,r0:Math.max(0,Math.min(N-h,r-Math.floor((h-1)/2))),c0:Math.max(0,Math.min(N-w,c-Math.floor((w-1)/2)))};
 }
-function blastName(t){var w=CFG.blastW[t-1],h=CFG.blastH[t-1];return w>=N&&h>=N?'Full clear':w*h===1?'Single disc':w+'\u00d7'+h+' blast'}
+function blastName(t){if(CFG.blastPick)return t===1?'1-disc blast':t+'-disc blast';var w=CFG.blastW[t-1],h=CFG.blastH[t-1];return w>=N&&h>=N?'Full clear':w*h===1?'Single disc':w+'\u00d7'+h+' blast'}
 /* ---- Power Blast aiming: preview the discs that will break, move it, then fire ---- */
-var aimR=3, aimC=3, aimDrag=false;
+var aimR=3, aimC=3, aimDrag=false, picks=[];   // picks: discs chosen for a pick-style blast (CFG.blastPick)
+function pickIdx(r,c){for(var i=0;i<picks.length;i++)if(picks[i][0]===r&&picks[i][1]===c)return i;return -1}
+function togglePick(r,c){
+  var i=pickIdx(r,c);
+  if(i>=0){picks.splice(i,1);SFX.play('ui')}
+  else if(!grid[r][c]){SFX.play('nope');return}
+  else if(picks.length>=pp){say('That\'s all '+pp+': tap a picked disc to unpick it, or press Blast!');SFX.play('nope');return}
+  else{picks.push([r,c]);SFX.play('ui')}
+  say(picks.length+' of '+pp+' picked'+(picks.length?': press Blast! or keep picking':''),true); showAim(); ui();
+}
 function areaCells(a){var out=[];for(var i=a.r0;i<a.r0+a.h;i++)for(var j=a.c0;j<a.c0+a.w;j++)if(grid[i][j])out.push([i,j]);return out}
 function showAim(){
   var old=board.querySelectorAll('.disc.tgt'); for(var i=0;i<old.length;i++)old[i].classList.remove('tgt');
   var t=pp, on=aim&&t>0; board.classList.toggle('aiming',on);
   if(!on){aimbox.style.display='none';return}
+  if(CFG.blastPick){   // the box is the keyboard cursor; picked discs pulse
+    picks=picks.filter(function(p){return grid[p[0]][p[1]]}).slice(0,t);
+    aimbox.style.display='block'; aimbox.style.left=aimC*cell+'px'; aimbox.style.top=aimR*cell+'px'; aimbox.style.width=aimbox.style.height=cell+'px';
+    picks.forEach(function(p){var el=els[grid[p[0]][p[1]].id];if(el)el.classList.add('tgt')});
+    return;
+  }
   var a=area(aimR,aimC,t);
   aimbox.style.display='block'; aimbox.style.left=a.c0*cell+'px'; aimbox.style.top=a.r0*cell+'px';
   aimbox.style.width=a.w*cell+'px'; aimbox.style.height=a.h*cell+'px';
@@ -876,10 +891,11 @@ function showAim(){
 function aimAt(e){aimR=rowFromEvent(e);aimC=colFromEvent(e);showAim()}
 function startAim(){
   if(busy||dead||!pp)return;
-  aim=true; SFX.play('ui');
+  aim=true; picks=[]; SFX.play('ui');
+  if(CFG.blastPick){say('Tap up to '+pp+(pp===1?' disc':' discs')+' to pick '+(pp===1?'it':'them')+' (tap again to unpick), then press Blast!',true);ui();return}
   say(blastName(pp)==='Full clear'?'Full-board blast ready: press Blast!':'Drag or tap to place the '+blastName(pp)+', then press Blast!',true); ui();
 }
-function cancelAim(){aim=false;aimDrag=false;say('Power Blast saved');ui()}
+function cancelAim(){aim=false;aimDrag=false;picks=[];say('Power Blast saved');ui()}
 function revealAround(cells){
   var hit={};
   cells.forEach(function(p){
@@ -895,14 +911,16 @@ function revealAround(cells){
 async function usePower(r,c){
   if(busy||dead)return;
   var t=pp; if(!t)return;
-  var a=area(r,c,t), cells=areaCells(a);
-  if(!cells.length){say('Nothing there: move the blast onto some discs');SFX.play('nope');return}
-  busy=true; aim=false; aimDrag=false; meter=0; pp=0;   // a Power Blast spends the whole meter
+  var pick=!!CFG.blastPick, a, cells;
+  if(pick){cells=picks.filter(function(p){return grid[p[0]][p[1]]}).slice(0,t);if(!cells.length){say('Tap the discs you want to break first');SFX.play('nope');return}}
+  else{a=area(r,c,t);cells=areaCells(a);if(!cells.length){say('Nothing there: move the blast onto some discs');SFX.play('nope');return}}
+  busy=true; aim=false; aimDrag=false; picks=[]; meter=0; pp=0;   // a Power Blast spends the whole meter
   SFX.play('blast',t);
-  if(blastName(t)==='Full clear'){skipBonus=true;gain(FULL);say('Full clear!  +'+FULL.toLocaleString(),true)}
+  if(!pick&&blastName(t)==='Full clear'){skipBonus=true;gain(FULL);say('Full clear!  +'+FULL.toLocaleString(),true)}
   else{var pts=cells.length*CFG.powerDisc;gain(pts);say(blastName(t)+'  +'+pts.toLocaleString(),true)}
   cells.forEach(function(p){var el=els[grid[p[0]][p[1]].id];if(el)el.classList.add('pop')});
-  FX.blast(a,t); FX.pop(cells,1,blastName(t)==='Full clear'?FULL:cells.length*CFG.powerDisc,blastName(t));
+  if(pick)cells.forEach(function(p){FX.blast({r0:p[0],c0:p[1],w:1,h:1},Math.min(3,t))}); else FX.blast(a,t);
+  FX.pop(cells,1,!pick&&blastName(t)==='Full clear'?FULL:cells.length*CFG.powerDisc,blastName(t));
   SFX.pop(numsOf(cells));
   ui(); await sleep(230);
   cells.forEach(function(p){grid[p[0]][p[1]]=null});
@@ -1005,11 +1023,11 @@ function colFromEvent(e){
   var b=board.getBoundingClientRect();
   return Math.max(0,Math.min(N-1,Math.floor((e.clientX-b.left)/cell)));
 }
-board.addEventListener('pointerdown',function(e){if(!aim)return;aimDrag=true;try{board.setPointerCapture(e.pointerId)}catch(x){}aimAt(e)});
+board.addEventListener('pointerdown',function(e){if(!aim||CFG.blastPick)return;aimDrag=true;try{board.setPointerCapture(e.pointerId)}catch(x){}aimAt(e)});
 board.addEventListener('pointermove',function(e){if(aim){if(aimDrag)aimAt(e);return}col=colFromEvent(e);ui()});
 board.addEventListener('pointerup',function(){aimDrag=false});
 board.addEventListener('pointercancel',function(){aimDrag=false});
-board.addEventListener('click',function(e){if(aim){aimAt(e);return}col=colFromEvent(e);ui();drop(col)});
+board.addEventListener('click',function(e){if(aim){if(CFG.blastPick){aimR=rowFromEvent(e);aimC=colFromEvent(e);togglePick(aimR,aimC)}else aimAt(e);return}col=colFromEvent(e);ui();drop(col)});
 document.getElementById('usep').addEventListener('click',function(){
   if(busy||dead||!pp)return;
   if(aim)usePower(aimR,aimC); else startAim();
@@ -1022,6 +1040,7 @@ document.addEventListener('keydown',function(e){
     var k=e.key, mv={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[k];
     if(k==='Escape'){cancelAim();e.preventDefault();return}
     if(mv){aimR=Math.max(0,Math.min(N-1,aimR+mv[0]));aimC=Math.max(0,Math.min(N-1,aimC+mv[1]));showAim();e.preventDefault();return}
+    if(CFG.blastPick&&k===' '&&tg!=='BUTTON'){togglePick(aimR,aimC);e.preventDefault();return}
     if((k===' '||k==='Enter')&&tg!=='BUTTON'){usePower(aimR,aimC);e.preventDefault();return}
     return;
   }

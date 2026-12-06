@@ -98,11 +98,12 @@ ol.how{padding-left:20px;margin:6px 0}
 {
 const N=7;
 // Must match DEF in index.html (the fallback when tuning.json can't load).
-const DEF={perDisc:10,chainMult:[1,2,4,10,20,50,150,600,3000,18000],blastW:[1,2,3,4,5,6,7],blastH:[1,2,2,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:25000,boardClear:100000,thresholds:[500000,1000000,2000000,4000000,8000000,16000000,32000000],chargeAll:0,dropsPerRound:5,chainMoves:0,maxScore:999999999999};
+const DEF={perDisc:10,chainMult:[1,2,4,10,20,50,150,600,3000,18000],blastW:[1,2,3,4,5,6,7],blastH:[1,2,2,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:25000,boardClear:100000,thresholds:[500000,1000000,2000000,4000000,8000000,16000000,32000000],chargeAll:0,blastPick:0,dropsPerRound:5,chainMoves:0,maxScore:999999999999};
 const MAXSAFE=9007199254740991;
 const GROUPS={
   'g-power':[['thresholds','Meter needed for levels 1-7','Each Power Blast uses the whole meter, so the level is set by how much you saved up.'],
              ['chargeAll','What charges the meter','0 = only chain steps 2 and later, 1 = every point scored'],
+             ['blastPick','Blast style','1 = level N pops up to N discs the player picks (shapes above unused), 0 = level N blasts the shape above'],
              ['powerDisc','Points per disc broken by a Power Blast',''],
              ['fullClear','Bonus for a full-board Power Blast','Paid instead of the empty-board bonus when the level-7 blast clears the board.']],
   'g-score':[['perDisc','Points per disc','A pop scores disc number × discs popped together × this.'],
@@ -117,7 +118,7 @@ function cleanVal(k,x,cur){
   if(!isFinite(x))x=cur; x=Math.max(0,x);
   if(k==='dropsPerRound')x=Math.max(1,Math.min(50,Math.round(x)));
   else if(k==='blastW'||k==='blastH')x=Math.max(1,Math.min(7,Math.round(x)));
-  else if(k==='chargeAll')x=x?1:0;
+  else if(k==='chargeAll'||k==='blastPick')x=x?1:0;
   else if(k==='chainMoves')x=Math.min(10,Math.round(x));
   else if(k==='maxScore')x=Math.max(1000,Math.min(MAXSAFE,Math.floor(x)));
   else x=Math.min(x,1e15);

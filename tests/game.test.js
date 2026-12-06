@@ -91,9 +91,9 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   ok(left===3,'the 6s survive next to a 2-2 blast (3 discs left)',left);
   ok(sv.score===2*2*T.perDisc*T.chainMult[0],'no blast bonus: 2 discs x 2 x perDisc x chain 1',sv.score);
 
-  // 4. Power Blast: preview, move, fire, meter to 0
+  // 4. Area-style Power Blast (blastPick 0, via test tuning): preview, move, fire, meter to 0
   g=empty(); for(let c=0;c<7;c++){g[6][c]=n(7);g[5][c]=n(6)} g[4][3]=n(5);
-  L=load('easy',{grid:g,queue:[4,4,4,4],meter:(T.thresholds[2]+T.thresholds[3])/2}); await sl(200);   // tier 3 (3x3), from tuning.json
+  L=load('easy',{grid:g,queue:[4,4,4,4],meter:(T.thresholds[2]+T.thresholds[3])/2},w=>w.localStorage.setItem('ufs_cfg_dev',JSON.stringify(Object.assign({},T,{blastPick:0})))); await sl(200);   // tier 3 (3x3), from tuning.json
   ok(new RegExp(T.blastW[2]+'×'+T.blastH[2]+' blast').test(L.d.getElementById('pname').textContent),'meter shows the level-3 shape from tuning.json',L.d.getElementById('pname').textContent);
   const ub=L.d.getElementById('usep'); ok(ub.textContent==='Power Blast'&&!ub.disabled,'button reads Power Blast');
   ub.click(); await sl(20);
@@ -112,6 +112,26 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   ok(L.d.getElementById('usep').disabled&&L.d.getElementById('usep').textContent==='Power Blast','button back to idle');
   console.log('targets at corner:',tgt,'discs left:',sv.grid.flat().filter(x=>x).length,'score:',sv.score);
   ok(L.errs.length===0,'no errors during blast',L.errs);
+
+  // 4c. Pick-style Power Blast (blastPick 1, Dec 6): level N breaks up to N discs the player taps
+  { const g2=empty(); for(let c=0;c<7;c++){g2[6][c]=n(7);g2[5][c]=n(6)} g2[4][3]=n(5);
+    const L2=load('easy',{grid:g2,queue:[4,4,4,4],meter:(T.thresholds[1]+T.thresholds[2])/2},w=>w.localStorage.setItem('ufs_cfg_dev',JSON.stringify(Object.assign({},T,{blastPick:1})))); await sl(200);   // level 2
+    ok(/2-disc blast/.test(L2.d.getElementById('pname').textContent),'meter names the 2-disc blast',L2.d.getElementById('pname').textContent);
+    const ub2=L2.d.getElementById('usep'); ub2.click(); await sl(20);
+    ok(L2.d.querySelectorAll('.disc.tgt').length===0,'nothing picked yet');
+    key(L2,'Enter'); await sl(50); ok(saved(L2,'easy').meter>0&&ub2.textContent==='Blast!','Blast! with no picks does nothing');
+    // keyboard cursor starts at row 3 col 3: down 1 = the 5 at (4,3); Space picks it, then (5,0) and try a third
+    key(L2,'ArrowDown'); key(L2,' ');
+    for(let i=0;i<3;i++)key(L2,'ArrowLeft'); key(L2,'ArrowDown'); key(L2,' ');
+    key(L2,'ArrowRight'); key(L2,' ');
+    ok(L2.d.querySelectorAll('.disc.tgt').length===2,'picks capped at the level (2)',L2.d.querySelectorAll('.disc.tgt').length);
+    key(L2,'ArrowLeft'); key(L2,' '); ok(L2.d.querySelectorAll('.disc.tgt').length===1,'Space on a picked disc unpicks it');
+    key(L2,' '); ok(L2.d.querySelectorAll('.disc.tgt').length===2,'and picks it again');
+    key(L2,'Enter'); await sl(1500); const s2=saved(L2,'easy');
+    ok(s2.meter<T.thresholds[0],'pick blast spends the whole meter (only pops after it recharge it)',s2.meter);
+    ok(s2.grid[4][3]===0&&s2.grid[0].every(x=>!x),'the picked 5 is gone',JSON.stringify(s2.grid));
+    ok(s2.grid.flat().filter(x=>x).length<=13,'two discs broken (plus any pops after)',s2.grid.flat().filter(x=>x).length);
+    ok(L2.errs.length===0,'no errors during pick blast',L2.errs); }
 
   // 4b. S-10 rules (Dec 6): gray discs take two breaks in Easy too; each chain step (2+) earns +1 drop this round
   g=empty(); g[6][0]=G;

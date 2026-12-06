@@ -47,6 +47,7 @@
       16000000
     ],
     "chargeAll": 1,
+    "blastPick": 1,
     "dropsPerRound": 5,
     "chainMoves": 3,
     "maxScore": 999999999
