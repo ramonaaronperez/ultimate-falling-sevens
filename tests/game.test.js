@@ -84,14 +84,14 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
 
   // 4. Power Blast: preview, move, fire, meter to 0
   g=empty(); for(let c=0;c<7;c++){g[6][c]=n(7);g[5][c]=n(6)} g[4][3]=n(5);
-  L=load('easy',{grid:g,queue:[4,4,4,4],meter:2500000}); await sl(200);   // tier 3 (3x3)
+  L=load('easy',{grid:g,queue:[4,4,4,4],meter:(T.thresholds[2]+T.thresholds[3])/2}); await sl(200);   // tier 3 (3x3), from tuning.json
   ok(new RegExp(T.blastW[2]+'×'+T.blastH[2]+' blast').test(L.d.getElementById('pname').textContent),'meter shows the level-3 shape from tuning.json',L.d.getElementById('pname').textContent);
   const ub=L.d.getElementById('usep'); ok(ub.textContent==='Power Blast'&&!ub.disabled,'button reads Power Blast');
   ub.click(); await sl(20);
   ok(ub.textContent==='Blast!'&&!L.d.getElementById('cancelp').hidden,'aim mode: Blast! + Cancel');
   let tg=L.d.querySelectorAll('.disc.tgt').length; ok(tg===1,'preview marks the 1 disc in the 3x3 at the centre',tg);
   // cancel keeps meter
-  L.d.getElementById('cancelp').click(); ok(L.d.querySelectorAll('.disc.tgt').length===0&&/2,500,000/.test(L.d.getElementById('pname').textContent),'cancel keeps the charge');
+  L.d.getElementById('cancelp').click(); ok(L.d.querySelectorAll('.disc.tgt').length===0&&L.d.getElementById('pname').textContent.includes(Math.floor((T.thresholds[2]+T.thresholds[3])/2).toLocaleString()),'cancel keeps the charge',L.d.getElementById('pname').textContent);
   ub.click(); await sl(20);
   // move with arrow keys to bottom-left corner, then a tap on the board moves it too
   for(let i=0;i<5;i++){key(L,'ArrowDown');key(L,'ArrowLeft')}
@@ -103,6 +103,19 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   ok(L.d.getElementById('usep').disabled&&L.d.getElementById('usep').textContent==='Power Blast','button back to idle');
   console.log('targets at corner:',tgt,'discs left:',sv.grid.flat().filter(x=>x).length,'score:',sv.score);
   ok(L.errs.length===0,'no errors during blast',L.errs);
+
+  // 4b. S-10 rules (Dec 6): gray discs take two breaks in Easy too; each chain step (2+) earns +1 drop this round
+  g=empty(); g[6][0]=G;
+  L=load('easy',{grid:g,queue:[2,2,2,2]}); await sl(200);
+  await dropAt(L,1); sv=saved(L,'easy');   // the 2 lands beside the gray disc: row run 2 -> pops at chain step 1
+  ok(sv.grid[6][0]&&sv.grid[6][0][0]==='c','Easy: one break only cracks a gray disc',JSON.stringify(sv.grid[6][0]));
+  ok(sv.drops===4&&(sv.chains|0)===0,'a pop without a chain earns no extra move','drops '+sv.drops+' chains '+sv.chains);
+  g=empty(); g[6][0]=n(3); g[5][0]=n(3); g[6][1]=n(7);
+  L=load('easy',{grid:g,queue:[7,7,7,7]}); await sl(200);
+  await dropAt(L,2); sv=saved(L,'easy');   // row 6 = 3,7,7: the bottom 3 pops, the 3 above falls in and pops at chain step 2
+  ok(sv.grid[6][0]===0&&sv.grid[5][0]===0,'two-step chain cleared column 0',JSON.stringify(sv.grid.map(r=>r[0])));
+  ok(sv.drops===5-1+T.chainMoves&&sv.chains===1,'chain step 2 earns +1 move (5 - 1 drop + 1)','drops '+sv.drops+' chains '+sv.chains);
+  ok(L.d.getElementById('prog').style.height==='100%','moves bar caps at 100%',L.d.getElementById('prog').style.height);
 
   // 5. new: tuning tab gone, Sound in mode row, widths, leaderboard reset, test tuning, Excel shapes
   L=load(null,null,w=>{w.localStorage.setItem('ufs_scores',JSON.stringify([{s:999,r:3,d:RESET-1e8,m:'easy',n:'OLD'},{s:5,r:1,d:RESET+1000,m:'easy'}]))}); await sl(200);

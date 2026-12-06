@@ -7,8 +7,8 @@
    port against the real functions on random boards, so the two can't silently drift.
 
    Usage: node tests/sim/difficulty.js [games per mode=40] [max drops per game=2500] [--cfg '{"perDisc":10}'] [--noblast]
-            [--gray 2]          gray discs need this many breaks in EVERY mode (default: Easy 1, Normal/Difficult 2)
-            [--chainmoves N]    +1 drop in the current round for every Nth chain (a pop at chain level 2+); 0 = off
+            [--gray N]          gray discs need N breaks in EVERY mode (default: 2 everywhere, as in the game since Dec 6)
+            [--chainmoves N]    +1 drop in the current round for every Nth chain (a pop at chain level 2+); 0 = off. Default: chainMoves from tuning
             [--bot preview|old] preview (default): beam search over the current disc + the preview queue the mode shows
                                 (Easy 3, Normal 1, Difficult 0). old: the original 1-ply bot with 2-ply on Easy/Normal.
             [--json file]       also write the summary rows as JSON
@@ -20,13 +20,14 @@ const WWW = path.join(__dirname, '..', '..', 'www');
 const args = process.argv.slice(2);
 const NOBLAST = args.includes('--noblast'); if (NOBLAST) args.splice(args.indexOf('--noblast'), 1);
 function flag(name, dflt) { const i = args.indexOf(name); if (i < 0) return dflt; const v = args[i + 1]; args.splice(i, 2); return v; }
-const GRAY_ALL = +flag('--gray', 0), CHAIN_MOVES = +flag('--chainmoves', 0), BOT = flag('--bot', 'preview'), JSON_OUT = flag('--json', process.env.SIM_JSON || '');
+const GRAY_ALL = +flag('--gray', 0), CHAIN_MOVES_ARG = flag('--chainmoves', null), BOT = flag('--bot', 'preview'), JSON_OUT = flag('--json', process.env.SIM_JSON || '');
 const cfgIdx = args.indexOf('--cfg');
 const override = cfgIdx >= 0 ? JSON.parse(args.splice(cfgIdx, 2)[1]) : {};
 const GAMES = +args[0] || 40, MAX_DROPS = +args[1] || 2500;
 const CFG = Object.assign(JSON.parse(fs.readFileSync(path.join(WWW, 'tuning.json'), 'utf8')).cfg, override);
-const MODES = { easy: { pre: 3, power: 1, gray: 1 }, normal: { pre: 1, power: 1, gray: 2 }, hard: { pre: 0, power: 0, gray: 2 } };
+const MODES = { easy: { pre: 3, power: 1, gray: 2 }, normal: { pre: 1, power: 1, gray: 2 }, hard: { pre: 0, power: 0, gray: 2 } };
 if (GRAY_ALL) for (const m in MODES) MODES[m].gray = GRAY_ALL;
+const CHAIN_MOVES = CHAIN_MOVES_ARG !== null ? +CHAIN_MOVES_ARG : +(CFG.chainMoves || 0);
 const N = 7;
 
 // ---------- seeded RNG so runs are repeatable ----------
@@ -253,7 +254,7 @@ async function crossCheck() {
   console.log('cross-check vs real page (2000 random boards, findClear + gravity): ' + (bad ? bad + ' MISMATCHES' : 'identical'));
   if (bad) process.exit(1);
   console.log('tuning:', JSON.stringify(CFG));
-  console.log(`bot: ${BOT}, gray breaks: ${GRAY_ALL ? GRAY_ALL + ' in every mode' : 'Easy 1 / Normal 2 / Difficult 2'}, chain moves: ${CHAIN_MOVES ? '+1 per ' + CHAIN_MOVES + ' chain(s)' : 'off'}`);
+  console.log(`bot: ${BOT}, gray breaks: ${GRAY_ALL ? GRAY_ALL + ' in every mode' : 'Easy ' + MODES.easy.gray + ' / Normal ' + MODES.normal.gray + ' / Difficult ' + MODES.hard.gray}, chain moves: ${CHAIN_MOVES ? '+1 per ' + CHAIN_MOVES + ' chain(s)' : 'off'}`);
   console.log(`games per mode: ${GAMES}, a game stops at ${MAX_DROPS} drops (= "plays forever")\n`);
   const rows = [];
   for (const mode of (process.env.SIM_MODES || 'easy,normal,hard').split(',')) {

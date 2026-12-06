@@ -1,6 +1,6 @@
 # Ultimate Falling Sevens: session handoff
 
-Last updated: Dec 2, 2026 (evening). Read this first in a new session, then build guide section 8.
+Last updated: Dec 6, 2026. Read this first in a new session, then build guide section 8.
 
 ## Where things are
 
@@ -30,23 +30,24 @@ Blocked from Claude sessions: repo secrets and Pages settings APIs, GraphQL (`gh
 
 - 7×7 board; a disc pops when its number = length of its unbroken row or column run (gray discs count).
 - Rounds of 5 drops (tunable); round bonus, then a gray row rises. **Chains carry over a round end.**
-- Gray discs: Easy 1 break; Normal/Difficult 2 breaks (first shows the **gem crack image**, second reveals the number).
+- Gray discs: **2 breaks in every mode** since Dec 6 (S-10; Easy used 1). First shows the **gem crack image**, second reveals the number.
+- **Extra move per chain** (Dec 6, S-10): every pop at chain step 2+ adds 1 drop to the current round (`CFG.chainMoves`: 1 = every chain, 2 = every other, 0 = off; editable in tune.html). Saved per game as `chains`. The moves bar caps at 100% when drops exceed the round size.
 - **No Full Number Blast** (area explosions and x100 bonus both removed). Pop score = disc number × discs popped × perDisc × chain multiplier.
 - **Power Blast**: meter charges from every point (`chargeAll: 1`, decided Dec 2, S-03). Shapes by level from Break sizes.xlsx: 1×1, 2×2, 3×3 (was 3×2 until Dec 2), 4×4, 5×5, 6×6, 7×7 (full board) — `CFG.blastW/blastH`. Press Power Blast → preview outlines the discs → drag/tap/arrow keys to move → Blast! (or Enter). Uses the whole meter (→ 0). Cancel keeps the charge.
 - Modes: Easy (3 next shown), Normal (1 next), Difficult (none, no Power Blast). Saved game per mode.
-- Scores: top 10 per mode with 3-letter initials; leaderboards last reset Dec 3 03:20 UTC (`LEADERBOARD_RESET_AT`). Synced across devices only in the Claude-hosted copy (artifact db); elsewhere local.
+- Scores: top 10 per mode with 3-letter initials; leaderboards last reset Dec 6 06:09 UTC (`LEADERBOARD_RESET_AT`). Synced across devices only in the Claude-hosted copy (artifact db); elsewhere local.
 - **Sounds tab**: 15 game moments, 3–4 synthesized choices each + None, volume. Picks in localStorage `ufs_sfx`. Defaults (4th field of each `LIB` entry) are Ramon's picks as of Dec 2: Wood tick, Marimba, Gravel crunch, Twig snap, Single bell, Short fanfare, Slide up, Full chord, Ding, Zap, Bonk, Gong, Rising sparkle, Chime cascade, Soft click. A test checks these.
 - **Pop sound**: one disc = one pop; several at once = one chord in the chosen pop sound, rooted on the chain bell's note on chain 2+.
 - **No board tap flash**: the mobile tap highlight is off (`-webkit-tap-highlight-color:transparent`); the column highlight stays.
-- **Tuning (Dec 2 evening)**: perDisc 100, chainMult 1,32,64…8192, level-3 blast 3×3, roundBonus 50,000, chargeAll 1, maxScore 999,999,999. Leaderboards cleared again Dec 3 03:20 UTC.
+- **Tuning (Dec 6)**: perDisc 100, chainMult 1,32,64…8192, level-3 blast 3×3, roundBonus 50,000, chargeAll 1, **thresholds halved to 250k, 500k, 1M, 2M, 4M, 8M, 16M**, **chainMoves 1**, maxScore 999,999,999.
 - **Tuning auto-sync**: push to `www/tuning.json` → `.github/workflows/sync-tuning.yml` runs `scripts/sync-tuning.js` (DEF + sw VERSION), commits, then dispatches the Pages and APK builds. Untested on a real change until the next tune.html save; check the Actions tab then.
-- **Difficulty (sim, 100 games/mode)**: Easy median 140 rounds (34 without blasts), Normal 11, Difficult 8; nobody hit the score cap.
+- **Difficulty (sim, 100 games/mode, preview bot, Dec 6 rules)**: Easy median 182 rounds with 42% still alive at the 2,500-drop cap, Normal 40, Difficult 8. Under the old rules the preview bot made Easy endless (68% alive at cap). Full comparison: project file `sims/2026-12-06-power-blast-S10.md`. The sim's default bot now looks ahead through the preview queue (`--bot old` = previous bot); flags `--gray N`, `--chainmoves N`, `--json`.
 - Header (title, tabs, mode row with Sound On/Off, score row) matches the game width at every screen size; labels auto-shrink.
 - Android: Capacitor 9, `com.ramonperez.fallingsevens`, "Falling Sevens", portrait, signed with the sideload key (secret `SIDELOAD_KEYSTORE_B64`, password `fallingsevens`). Ramon has installed it on his phone.
 
 ## Next up (in order)
 
-1. **Decision S-10**: Easy's Power Blast rate (blasts keep Easy alive ~4x longer). Thresholds are shared with Normal, so a per-mode threshold multiplier may be needed. Then playtest (S-06) and finalize (S-07).
+1. **S-10 decided and shipped Dec 6**: 2-break grays everywhere, half thresholds, +1 move per chain (Ramon chose every chain over every other chain). Easy may still run very long for a strong player; if so, try `chainMoves: 2` in tune.html (sim: Easy 46 / Normal 24). Next: playtest (S-06) and finalize (S-07).
 2. Sounds follow-ups (optional): new variants for any moment Ramon still dislikes; sounds from audio files.
 3. Backlog: better pop/chain animations + floating score text (U-04), Power Blast charge animation (U-05), remember last tab (U-07), pause/resume (G-07), stats page (X-01), daily seeded board (M-05), sync in-progress games across devices (M-04).
 4. Store path: Microsoft Store via PWABuilder with the Pages URL (free individual account) → Google Play ($25, 12 testers × 14 days for a new personal account, needs a privacy policy and a separate upload key) → Apple ($99/yr, needs a Mac or cloud build). Keep "Drop7" out of names and listings.

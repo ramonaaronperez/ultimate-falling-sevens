@@ -164,11 +164,11 @@ td.bl{background:rgba(242,176,30,.25);font-weight:700}
 <div id="v-info" class="view" hidden><div class="info">
 <h3>Goal</h3><ul><li>Pop discs to score. The game ends when a new gray row needs to rise but the top row is occupied.</li></ul>
 <h3>Popping</h3><ul><li>Drop the disc above the board into any column.</li><li>A numbered disc pops when its number equals the length of the unbroken row or column of discs it sits in (gray discs count toward that length).</li><li>Discs above a pop fall, and new pops can chain.</li><li>Chains carry over a round end: if the rising gray row sets off more pops, they continue the same chain count and multiplier.</li></ul>
-<h3>Gray discs and rounds</h3><ul><li>A pop next to a gray disc reveals its number. In Normal and Difficult modes it takes two breaks: the first cracks it (a cut-gem pattern appears), the second reveals the number. Every cleared disc touching it counts as one break, so two discs popping next to it at once (say one above and one to the right) open it in one go.</li><li>A round is 5 drops by default (the red bar on the left shows moves remaining).</li><li>Each finished round pays a round bonus, then a row of 7 gray discs rises. Round 1 starts without one.</li></ul>
+<h3>Gray discs and rounds</h3><ul><li>A pop next to a gray disc reveals its number. It takes two breaks in every mode: the first cracks it (a cut-gem pattern appears), the second reveals the number. Every cleared disc touching it counts as one break, so two discs popping next to it at once (say one above and one to the right) open it in one go.</li><li>A round is 5 drops by default (the red bar on the left shows moves remaining).</li><li>Every chain earns an extra move: each pop at chain step 2 or later adds one drop to the current round.</li><li>Each finished round pays a round bonus, then a row of 7 gray discs rises. Round 1 starts without one.</li></ul>
 
 <h3>Power Blast</h3><ul><li>Points from chain steps 2 and later charge the Power Blast meter. The more it holds, the bigger the blast. Levels 1-7 break a single disc, 2×2, 3 wide × 2 tall, 4×4, 5×5, 6×6, and finally the whole board.</li><li>Press Power Blast to see exactly which discs it will break. Drag it or tap where you want it (arrow keys work too), then press Blast!. Cancel keeps your charge.</li><li>Firing uses the whole meter and sets it back to 0.</li></ul>
 <h3>Scoring</h3><ul><li>Each pop: discs popped × number × 10, times the chain multiplier for that step.</li><li>Bonuses: round bonus, empty board bonus, and the empty board using a full-board Power Blast bonus.</li></ul>
-<h3>Modes</h3><ul><li>Easy: next 3 discs shown. If you're good enough, you might play forever.</li><li>Normal: next disc shown, and gray discs take two breaks. You'll lose eventually.</li><li>Difficult: no next disc, no Power Blast, and gray discs take two breaks. You might lose immediately.</li><li>Each mode keeps its own game in progress. Switch modes any time and come back to the same board, score and round, even after closing the page. High scores are kept separately for each mode. If your score makes a mode's top 10, the end screen asks for your initials (up to 3 letters or numbers) to show on the leaderboard.</li></ul>
+<h3>Modes</h3><ul><li>Easy: next 3 discs shown. If you're good enough, you might play forever.</li><li>Normal: next disc shown. You'll lose eventually.</li><li>Difficult: no next disc and no Power Blast. You might lose immediately.</li><li>Each mode keeps its own game in progress. Switch modes any time and come back to the same board, score and round, even after closing the page. High scores are kept separately for each mode. If your score makes a mode's top 10, the end screen asks for your initials (up to 3 letters or numbers) to show on the leaderboard.</li></ul>
 <h3>Sound</h3><ul><li>Every moment in the game has its own sound, and you pick each one (or None) in the Sounds tab.</li><li>The Sound button at the top turns all sound on or off. Settings are remembered.</li></ul>
 <h3>Final score</h3><ul><li>Scores stop at the final total score (999,999,999,999 by default, set in the Tuning tab). Reach it and you win the game.</li></ul>
 </div></div>
@@ -181,10 +181,10 @@ var N=7, BONUS=70000, ROUND_BONUS=39000, FULL=105000;
 var board=document.getElementById('board'), ghost=document.getElementById('ghost'), colhi=document.getElementById('colhi');
 var elScore=document.getElementById('score'), elLevel=document.getElementById('level'), elBest=document.getElementById('best');
 var prog=document.getElementById('prog'), msg=document.getElementById('msg'), over=document.getElementById('over');
-var cell=48, grid, queue, pp=0, meter=0, aim=false, skipBonus=false, mode='easy', col=3, drops, dropsMax, level, score, best=0, busy=false, dead=false, won=false, uid=0, els={}, games={};
+var cell=48, grid, queue, pp=0, meter=0, chains=0, aim=false, skipBonus=false, mode='easy', col=3, drops, dropsMax, level, score, best=0, busy=false, dead=false, won=false, uid=0, els={}, games={};
 
-var MODES={easy:{n:'Easy',pre:3,blast:1,power:1,gray:1,tag:"Next 3 discs shown. If you're good enough, you might play forever."},normal:{n:'Normal',pre:1,blast:1,power:1,gray:2,tag:"Next disc shown, and gray discs take two breaks. You'll lose eventually."},hard:{n:'Difficult',pre:0,blast:0,power:0,gray:2,tag:'No next disc, no Power Blast, and gray discs take two breaks. You might lose immediately.'}};
-var DEF={perDisc:100,chainMult:[1,32,64,128,256,512,1024,2048,4096,8192],blastW:[1,2,3,4,5,6,7],blastH:[1,2,3,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:50000,boardClear:100000,thresholds:[500000,1000000,2000000,4000000,8000000,16000000,32000000],chargeAll:1,dropsPerRound:5,maxScore:999999999};
+var MODES={easy:{n:'Easy',pre:3,blast:1,power:1,gray:2,tag:"Next 3 discs shown. If you're good enough, you might play forever."},normal:{n:'Normal',pre:1,blast:1,power:1,gray:2,tag:"Next disc shown. You'll lose eventually."},hard:{n:'Difficult',pre:0,blast:0,power:0,gray:2,tag:'No next disc and no Power Blast. You might lose immediately.'}};
+var DEF={perDisc:100,chainMult:[1,32,64,128,256,512,1024,2048,4096,8192],blastW:[1,2,3,4,5,6,7],blastH:[1,2,3,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:50000,boardClear:100000,thresholds:[250000,500000,1000000,2000000,4000000,8000000,16000000],chargeAll:1,dropsPerRound:5,chainMoves:1,maxScore:999999999};
 var MAXSAFE=9007199254740991, WIN_MSG="Congratulations, you're certainly persistent";
 var CFG=JSON.parse(JSON.stringify(DEF)), scores=[];
 try{scores=JSON.parse(localStorage.getItem('ufs_scores')||'[]')}catch(e){}
@@ -198,6 +198,7 @@ function cleanVal(k,x,cur){
   if(k==='dropsPerRound')x=Math.max(1,Math.min(50,Math.round(x)));
   else if(k==='blastW'||k==='blastH')x=Math.max(1,Math.min(7,Math.round(x)));
   else if(k==='chargeAll')x=x?1:0;
+  else if(k==='chainMoves')x=Math.min(10,Math.round(x));
   else if(k==='maxScore')x=Math.max(1000,Math.min(MAXSAFE,Math.floor(x)));
   else x=Math.min(x,1e15);
   return x;
@@ -235,7 +236,7 @@ function useTuning(o,src){var keep=CFG;CFG=JSON.parse(JSON.stringify(DEF));var r
 /* ---- persistence: localStorage always, plus the per-user db when the viewer has it ---- */
 var SYNC={db:null,uid:null,state:'local',ready:{scores:false},q:{},busy:{},clearedAt:0};
 try{SYNC.clearedAt=+localStorage.getItem('ufs_clear_t')||0}catch(e){}
-var LEADERBOARD_RESET_AT=1796268032225;   // 2026-12-03 UTC: leaderboards cleared again for the Dec 2 tuning (Ramon's request)
+var LEADERBOARD_RESET_AT=1796536551534;   // 2026-12-06 UTC: leaderboards cleared for the S-10 rules (2-break grays everywhere, half thresholds, +1 move per chain; Ramon's request)
 if(SYNC.clearedAt<LEADERBOARD_RESET_AT){SYNC.clearedAt=LEADERBOARD_RESET_AT;scores=scores.filter(function(x){return x&&x.d>LEADERBOARD_RESET_AT});try{localStorage.setItem('ufs_scores',JSON.stringify(scores));localStorage.setItem('ufs_clear_t',String(SYNC.clearedAt))}catch(e){}best=bestFor()}
 function syncNote(){
   var t=SYNC.state==='on'?'Synced across your devices.':SYNC.state==='wait'?'Connecting to sync\u2026':SYNC.state==='err'?'Sync problem. Your data is still saved on this device.':'Saved on this device only.';
@@ -298,7 +299,7 @@ async function initSync(){
   }catch(e){SYNC.state='local';syncNote()}
 }
 function tierOf(m){var t=0;for(var i=0;i<7;i++){if(m>=CFG.thresholds[i])t=i+1;else break}return t}
-function applyCfg(){BONUS=CFG.boardClear;ROUND_BONUS=CFG.roundBonus;FULL=CFG.fullClear;meter=Math.min(meter,CFG.thresholds[6]);pp=tierOf(meter);if(grid){dropsMax=dropsFor(level);drops=Math.min(drops,dropsMax);ui()}}
+function applyCfg(){BONUS=CFG.boardClear;ROUND_BONUS=CFG.roundBonus;FULL=CFG.fullClear;meter=Math.min(meter,CFG.thresholds[6]);pp=tierOf(meter);if(grid){var was=dropsMax;dropsMax=dropsFor(level);if(dropsMax<was)drops=Math.min(drops,dropsMax);ui()}}
 function pts1(n,x){return x*n*CFG.perDisc}
 function hitGray(d){   // returns 'crack' (first of two breaks) or 'snap' (disc opened)
   if(d.kind==='b'){if(MODES[mode].gray>=2){d.kind='c';return 'crack'}d.kind='n';d.v=rnd();return 'snap'}
@@ -367,7 +368,7 @@ document.getElementById('modes').addEventListener('click',function(e){
 try{var sg=JSON.parse(localStorage.getItem('ufs_games')||'{}');if(sg&&typeof sg==='object'&&!Array.isArray(sg))games=sg}catch(e){}
 function saveGame(){
   if(!grid||busy)return;
-  games[mode]={v:1,grid:grid.map(function(r){return r.map(function(d){return d?[d.kind,d.v]:0})}),queue:queue.slice(),score:score,level:level,drops:drops,dropsMax:dropsMax,meter:meter,dead:dead,won:won,rec:dead?lastRec:0,t:Date.now()};
+  games[mode]={v:1,grid:grid.map(function(r){return r.map(function(d){return d?[d.kind,d.v]:0})}),queue:queue.slice(),score:score,level:level,drops:drops,dropsMax:dropsMax,chains:chains,meter:meter,dead:dead,won:won,rec:dead?lastRec:0,t:Date.now()};
   try{localStorage.setItem('ufs_games',JSON.stringify(games))}catch(e){}
 }
 function okDisc(x){return x===0||(Array.isArray(x)&&(x[0]==='b'||x[0]==='c'||(x[0]==='n'&&x[1]>=1&&x[1]<=7&&x[1]%1===0)))}
@@ -378,7 +379,7 @@ function loadGame(){
   grid=g.grid.map(function(r){return r.map(function(x){return x?mk(x[0],x[1]):null})});
   queue=g.queue.map(function(v){return v>=1&&v<=7?v|0:rnd()});
   score=Math.min(Math.max(0,g.score),MAXSAFE); level=Math.max(1,g.level|0); dropsMax=dropsFor(level);
-  drops=Math.max(1,Math.min(dropsMax,g.drops|0)); meter=MODES[mode].power?Math.max(0,Math.min(+g.meter||0,CFG.thresholds[6])):0; pp=tierOf(meter);
+  drops=Math.max(1,Math.min(dropsMax+500,g.drops|0)); chains=Math.max(0,g.chains|0); meter=MODES[mode].power?Math.max(0,Math.min(+g.meter||0,CFG.thresholds[6])):0; pp=tierOf(meter);
   aim=false; col=3; busy=false; dead=!!g.dead; won=!!g.won; lastRec=dead&&g.rec?+g.rec:0;
   applyMode();
   if(dead){
@@ -450,7 +451,7 @@ var SFX=(function(){
       click:['Crisp click',function(t,v){burst(t,'bandpass',2500+v*150,2,.001,.5,.025);tone(t,'sine',1200+v*60,0,0,.001,.1,.03)}],
       marimba:['Marimba',function(t,v){note(t,deg(v-1),'sine',.3,.25);tone(t,'sine',hz(deg(v-1))*4,0,0,.002,.06,.06)}],
       glass:['Glass tink',function(t,v){var f=1400+v*90;tone(t,'triangle',f,0,0,.002,.18,.18);tone(t,'sine',f*2.7,0,0,.002,.05,.12)}]}],
-    ['crack','Gray disc cracks','First of two breaks on a gray disc (Normal and Difficult)','crunch',{
+    ['crack','Gray disc cracks','First of two breaks on a gray disc','crunch',{
       rock:['Rock crack',function(t,k){var v=Math.min(1,.6+.15*(k-1));tone(t,'triangle',140,55,.12,.002,.35*v,.16);for(var i=0;i<4;i++)burst(t+i*.022+rnd(0,.012),'bandpass',rnd(700,2100),1.4,.001,.5*v,rnd(.05,.09));burst(t+.1,'lowpass',900,.7,.004,.18*v,.12)}],
       ice:['Ice crack',function(t){for(var i=0;i<3;i++)burst(t+i*.015,'bandpass',rnd(3000,5500),4,.001,.35,.04);tone(t,'sine',2600,900,.1,.002,.06,.12)}],
       thump:['Heavy thump',function(t){tone(t,'sine',110,45,.18,.003,.5,.22);burst(t,'lowpass',400,.7,.003,.25,.12)}],
@@ -630,7 +631,7 @@ function sync(instant){
 function ui(){
   elScore.textContent=score.toLocaleString(); elLevel.textContent=level; elBest.textContent=Math.max(best,score).toLocaleString();
   [elScore,elBest].forEach(function(el){var n=el.textContent.length;el.className=n>15?'xl':n>11?'lg':''});
-  prog.style.height=(100*drops/dropsMax)+'%';
+  prog.style.height=Math.min(100,100*drops/dropsMax)+'%';
   ghost.className='ghost disc v'+queue[0]; ghost.firstChild.textContent=queue[0];
   document.getElementById('queue').innerHTML=queue.slice(1,1+MODES[mode].pre).map(function(v,i){return '<div class="disc q v'+v+' f'+i+'"><i>'+v+'</i></div>'}).join('');
   var t=pp, ph='';
@@ -734,7 +735,8 @@ async function resolve(startChain){
     var pts=stepPts(m,0,chain);
     if(MODES[mode].power&&(CFG.chargeAll||chain>=2)){var was=pp;meter=Math.min(CFG.thresholds[6],meter+pts);pp=tierOf(meter);if(pp>was)SFX.play('ready',pp,.3)}
     gain(pts);
-    say((chain>1?'Chain \u00d7'+chain+'  ':'')+'+'+pts.toLocaleString(),chain>1);
+    var bonusMove=CFG.chainMoves>0&&chain>=2&&++chains%CFG.chainMoves===0; if(bonusMove)drops++;   // +1 drop this round for every Nth chain step
+    say((chain>1?'Chain \u00d7'+chain+'  ':'')+'+'+pts.toLocaleString()+(bonusMove?'  +1 move':''),chain>1);
     m.forEach(function(p){var d=grid[p[0]][p[1]];var el=els[d.id];if(el)el.classList.add('pop')});
     SFX.pop(numsOf(m),chain); if(chain>1)SFX.chain(chain);
     ui(); await sleep(230);
@@ -808,7 +810,7 @@ function init(){
       for(var rr=N-1;rr>=2;rr--) if(!grid[rr][cc]){grid[rr][cc]=mk('n',rnd());break}
     }
   }while(findClear().length&&++tries<200);
-  score=0; level=1; dropsMax=dropsFor(1); drops=dropsMax; queue=[rnd(),rnd(),rnd(),rnd()]; pp=0; meter=0; aim=false; col=3; busy=false; dead=false; won=false;
+  score=0; level=1; chains=0; dropsMax=dropsFor(1); drops=dropsMax; queue=[rnd(),rnd(),rnd(),rnd()]; pp=0; meter=0; aim=false; col=3; busy=false; dead=false; won=false;
   over.classList.remove('on'); iniBox.hidden=true; lastRec=0; say('Pick a column and drop'); applyMode();
   sync(true); ui(); saveGame();
 }
