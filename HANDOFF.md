@@ -35,7 +35,7 @@ Blocked from Claude sessions: repo secrets and Pages settings APIs, GraphQL (`gh
 - **No Full Number Blast** (area explosions and x100 bonus both removed). Pop score = disc number × discs popped × perDisc × chain multiplier.
 - **Power Blast**: meter charges from every point (`chargeAll: 1`, decided Dec 2, S-03). Shapes by level from Break sizes.xlsx: 1×1, 2×2, 3×3 (was 3×2 until Dec 2), 4×4, 5×5, 6×6, 7×7 (full board) — `CFG.blastW/blastH`. Press Power Blast → preview outlines the discs → drag/tap/arrow keys to move → Blast! (or Enter). Uses the whole meter (→ 0). Cancel keeps the charge.
 - Modes: Easy (3 next shown), Normal (1 next), Difficult (none, no Power Blast). Saved game per mode.
-- Scores: top 10 per mode with 3-letter initials; leaderboards last reset Dec 6 06:09 UTC (`LEADERBOARD_RESET_AT`). Synced across devices only in the Claude-hosted copy (artifact db); elsewhere local.
+- Scores: top 10 per mode with 3-letter initials; leaderboards last reset Dec 6 05:55 UTC (`LEADERBOARD_RESET_AT`). Synced across devices only in the Claude-hosted copy (artifact db); elsewhere local.
 - **Sounds tab**: 15 game moments, 3–4 synthesized choices each + None, volume. Picks in localStorage `ufs_sfx`. Defaults (4th field of each `LIB` entry) are Ramon's picks as of Dec 2: Wood tick, Marimba, Gravel crunch, Twig snap, Single bell, Short fanfare, Slide up, Full chord, Ding, Zap, Bonk, Gong, Rising sparkle, Chime cascade, Soft click. A test checks these.
 - **Pop sound**: one disc = one pop; several at once = one chord in the chosen pop sound, rooted on the chain bell's note on chain 2+.
 - **No board tap flash**: the mobile tap highlight is off (`-webkit-tap-highlight-color:transparent`); the column highlight stays.
