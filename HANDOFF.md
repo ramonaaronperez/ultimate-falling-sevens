@@ -51,7 +51,7 @@ Blocked from Claude sessions: repo secrets and Pages settings APIs, GraphQL (`gh
 1. **S-10 decided and shipped Dec 6**: 2-break grays everywhere, half thresholds, +1 move per chain (Ramon chose every chain over every other chain). Easy may still run very long for a strong player; if so, try `chainMoves: 2` in tune.html (sim: Easy 46 / Normal 24). Next: playtest (S-06) and finalize (S-07).
 2. Sounds follow-ups (optional): new variants for any moment Ramon still dislikes; sounds from audio files.
 3. Backlog: better pop/chain animations + floating score text (U-04), Power Blast charge animation (U-05), remember last tab (U-07), pause/resume (G-07), stats page (X-01), daily seeded board (M-05), sync in-progress games across devices (M-04).
-4. Store path: Microsoft Store via PWABuilder with the Pages URL (free individual account) → Google Play ($25, 12 testers × 14 days for a new personal account, needs a privacy policy and a separate upload key) → Apple ($99/yr, needs a Mac or cloud build). Keep "Drop7" out of names and listings.
+4. Store path (repo side done Dec 6: privacy page, full manifest/icons/screenshots, store/ listing + graphics, `android-release.yml` signed AAB; runbook in store/RELEASE.md): Microsoft Store via PWABuilder with the Pages URL (free individual account) → Google Play ($25, 12 testers × 14 days for a new personal account, needs a privacy policy and a separate upload key) → Apple ($99/yr, needs a Mac or cloud build). Keep "Drop7" out of names and listings.
 
 ## Starter prompt for a new session
 

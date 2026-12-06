@@ -6,8 +6,9 @@ One codebase, three ways to ship:
 |---|---|---|
 | Your Android phone (sideload) | GitHub Actions builds an APK, you install it | Ready |
 | Web / installable app (PWA) | GitHub Pages hosts `www/`, then "Install app" in Chrome | Ready |
-| Microsoft Store | PWABuilder.com packages the GitHub Pages URL | Next step |
-| Google Play / Apple App Store | Same Capacitor project, signed release build | Later |
+| Microsoft Store | PWABuilder.com packages the GitHub Pages URL | Ready to submit ([store/RELEASE.md](store/RELEASE.md)) |
+| Google Play | Capacitor AAB from Actions → Build Android release | Ready once the upload-key secrets exist ([store/RELEASE.md](store/RELEASE.md)) |
+| Apple App Store | Same Capacitor project, iOS platform | Later |
 
 ## What's in here
 

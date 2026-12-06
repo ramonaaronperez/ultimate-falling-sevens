@@ -1,0 +1,116 @@
+name: Build Android release (Google Play AAB)
+
+# Builds a signed Android App Bundle (.aab) for Google Play.
+# - Run by hand: Actions -> Build Android release -> Run workflow (optionally set the version name), or push a tag like v1.0.0.
+# - Signs with the Play *upload* key from these repo secrets (Settings -> Secrets and variables -> Actions):
+#     UPLOAD_KEYSTORE_B64       base64 of upload.keystore
+#     UPLOAD_STORE_PASSWORD     keystore password
+#     UPLOAD_KEY_ALIAS          key alias (default "upload")
+#     UPLOAD_KEY_PASSWORD       key password (defaults to the store password)
+#   Without them (e.g. on PRs before the secrets exist) it signs with a throwaway key so the build is still checked,
+#   and the artifact is named NOT-FOR-UPLOAD.
+# - versionCode = 100 + this workflow's run number, so every run is higher than the last (Play requires that).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name shown in the store (blank = package.json version)'
+        required: false
+  push:
+    tags: ['v*']
+    # also check the release build on feature branches that touch Android (throwaway key unless the secrets exist)
+    branches-ignore: [main]
+    paths: ['android/**', 'capacitor.config.json', 'package.json', '.github/workflows/android-release.yml']
+  pull_request:
+    paths: ['android/**', 'capacitor.config.json', 'package.json', '.github/workflows/android-release.yml']
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install web/Capacitor packages
+        run: npm ci
+
+      - name: Test the game
+        run: npm test
+
+      - name: Copy the game into the Android project
+        run: npx cap sync android
+
+      - name: Version
+        id: ver
+        env:
+          IN_NAME: ${{ github.event.inputs.version_name }}
+        run: |
+          NAME="$IN_NAME"
+          if [ -z "$NAME" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then NAME="${GITHUB_REF_NAME#v}"; fi
+          if [ -z "$NAME" ]; then NAME="$(node -p "require('./package.json').version")"; fi
+          CODE=$((100 + GITHUB_RUN_NUMBER))
+          echo "VERSION_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"; echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "### Falling Sevens $NAME (versionCode $CODE)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Add the Play upload key
+        id: key
+        env:
+          KS: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          SP: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KA: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KP: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS" ] && [ -n "$SP" ]; then
+            echo "$KS" | base64 -d > android/app/upload.keystore
+            echo "UPLOAD_STORE_PASSWORD=$SP" >> "$GITHUB_ENV"
+            echo "UPLOAD_KEY_ALIAS=${KA:-upload}" >> "$GITHUB_ENV"
+            echo "UPLOAD_KEY_PASSWORD=${KP:-$SP}" >> "$GITHUB_ENV"
+            echo "suffix=" >> "$GITHUB_OUTPUT"
+            echo "Signed with the Play upload key." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::UPLOAD_KEYSTORE_B64 / UPLOAD_STORE_PASSWORD not set: signing with a throwaway key. Do NOT upload this AAB to Play."
+            PW="$(openssl rand -hex 16)"
+            keytool -genkeypair -keystore android/app/upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 1 \
+              -storepass "$PW" -keypass "$PW" -dname "CN=throwaway" -noprompt
+            echo "::add-mask::$PW"
+            echo "UPLOAD_STORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+            echo "UPLOAD_KEY_ALIAS=upload" >> "$GITHUB_ENV"
+            echo "UPLOAD_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
+            echo "suffix=-NOT-FOR-UPLOAD" >> "$GITHUB_OUTPUT"
+            echo "**Throwaway key: not for upload.** Add the UPLOAD_* secrets first." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build AAB
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+
+      - name: Check signature and name the AAB
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$AAB" > /dev/null
+          echo "Upload certificate:" >> "$GITHUB_STEP_SUMMARY"
+          keytool -printcert -jarfile "$AAB" | grep -E 'Owner|SHA256' | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          OUT="FallingSevens-${{ steps.ver.outputs.name }}-${{ steps.ver.outputs.code }}${{ steps.key.outputs.suffix }}"
+          mkdir dist && cp "$AAB" "dist/$OUT.aab"
+          [ -f android/app/build/outputs/mapping/release/mapping.txt ] && cp android/app/build/outputs/mapping/release/mapping.txt "dist/$OUT-mapping.txt" || true
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          rm -f android/app/upload.keystore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.OUT }}
+          path: dist/*
+          retention-days: 90

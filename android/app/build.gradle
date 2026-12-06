@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "com.ramonperez.fallingsevens"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI passes VERSION_CODE / VERSION_NAME for store builds; Play needs a higher versionCode on every upload.
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as Integer)
+        versionName(System.getenv('VERSION_NAME') ?: '1.0')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -26,6 +27,9 @@ android {
     // CI writes it from the SIDELOAD_KEYSTORE_B64 secret; locally, drop sideload.keystore next to this file.
     // Without it, Gradle's per-machine debug key is used and updates need an uninstall first.
     def sideloadKs = file('sideload.keystore')
+    // Google Play upload key (NOT the sideload key). CI writes upload.keystore from the UPLOAD_KEYSTORE_B64 secret
+    // and passes the passwords/alias as env vars. Google re-signs with the app signing key it holds (Play App Signing).
+    def uploadKs = file('upload.keystore')
     signingConfigs {
         sideload {
             storeFile sideloadKs
@@ -33,12 +37,19 @@ android {
             keyAlias 'sideload'
             keyPassword 'fallingsevens'
         }
+        upload {
+            storeFile uploadKs
+            storePassword System.getenv('UPLOAD_STORE_PASSWORD')
+            keyAlias System.getenv('UPLOAD_KEY_ALIAS') ?: 'upload'
+            keyPassword System.getenv('UPLOAD_KEY_PASSWORD') ?: System.getenv('UPLOAD_STORE_PASSWORD')
+        }
     }
     buildTypes {
         debug {
             if (sideloadKs.exists()) signingConfig signingConfigs.sideload
         }
         release {
+            if (uploadKs.exists()) signingConfig signingConfigs.upload
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
