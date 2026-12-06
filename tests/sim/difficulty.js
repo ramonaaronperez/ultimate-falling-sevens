@@ -6,26 +6,36 @@
    resolve, drop, pushRow, usePower). Before simulating, the script loads the real page in jsdom and checks the
    port against the real functions on random boards, so the two can't silently drift.
 
-   Usage: node tests/sim/difficulty.js [games per mode=40] [max drops per game=2500] [--cfg '{"perDisc":10}'] [--noblast]  */
+   Usage: node tests/sim/difficulty.js [games per mode=40] [max drops per game=2500] [--cfg '{"perDisc":10}'] [--noblast]
+            [--gray 2]          gray discs need this many breaks in EVERY mode (default: Easy 1, Normal/Difficult 2)
+            [--chainmoves N]    +1 drop in the current round for every Nth chain (a pop at chain level 2+); 0 = off
+            [--bot preview|old] preview (default): beam search over the current disc + the preview queue the mode shows
+                                (Easy 3, Normal 1, Difficult 0). old: the original 1-ply bot with 2-ply on Easy/Normal.
+            [--json file]       also write the summary rows as JSON
+   Env: SIM_MODES=easy,normal (subset of modes), SIM_BEAM (default 5), SIM_BLEND (default 0.7, weight of the deepest ply).
+   Note: Easy with the preview bot often survives the whole drop cap, so a 100-game Easy run can take ~10 minutes.  */
 'use strict';
 const fs = require('fs'), path = require('path');
 const WWW = path.join(__dirname, '..', '..', 'www');
 const args = process.argv.slice(2);
 const NOBLAST = args.includes('--noblast'); if (NOBLAST) args.splice(args.indexOf('--noblast'), 1);
+function flag(name, dflt) { const i = args.indexOf(name); if (i < 0) return dflt; const v = args[i + 1]; args.splice(i, 2); return v; }
+const GRAY_ALL = +flag('--gray', 0), CHAIN_MOVES = +flag('--chainmoves', 0), BOT = flag('--bot', 'preview'), JSON_OUT = flag('--json', process.env.SIM_JSON || '');
 const cfgIdx = args.indexOf('--cfg');
 const override = cfgIdx >= 0 ? JSON.parse(args.splice(cfgIdx, 2)[1]) : {};
 const GAMES = +args[0] || 40, MAX_DROPS = +args[1] || 2500;
 const CFG = Object.assign(JSON.parse(fs.readFileSync(path.join(WWW, 'tuning.json'), 'utf8')).cfg, override);
 const MODES = { easy: { pre: 3, power: 1, gray: 1 }, normal: { pre: 1, power: 1, gray: 2 }, hard: { pre: 0, power: 0, gray: 2 } };
+if (GRAY_ALL) for (const m in MODES) MODES[m].gray = GRAY_ALL;
 const N = 7;
 
 // ---------- seeded RNG so runs are repeatable ----------
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 // ---------- engine port (state object instead of globals) ----------
-function newState(mode, rand) {
-  const s = { mode, rand, grid: [], queue: [], score: 0, meter: 0, level: 1, drops: CFG.dropsPerRound, won: false, dead: false,
-    stats: { blasts: 0, blastTier: [0, 0, 0, 0, 0, 0, 0, 0], maxChain: 0, pops: 0, rounds: 0, fullClears: 0, boardClears: 0 } };
+function newState(mode, rand, seed) {
+  const s = { mode, rand, grid: [], queue: [], score: 0, meter: 0, level: 1, drops: CFG.dropsPerRound, won: false, dead: false, chains: 0,
+    stats: { bonusDrops: 0, blasts: 0, blastTier: [0, 0, 0, 0, 0, 0, 0, 0], maxChain: 0, pops: 0, rounds: 0, fullClears: 0, boardClears: 0 } };
   const rnd = () => 1 + Math.floor(rand() * 7);
   s.rnd = rnd;
   let tries = 0;
@@ -78,6 +88,7 @@ function resolve(s, startChain, skipBonus) {
     const pts = stepPts(s, m, chain);
     if (MODES[s.mode].power && (CFG.chargeAll || chain >= 2)) s.meter = Math.min(CFG.thresholds[6], s.meter + pts);
     gain(s, pts); s.stats.pops += m.length; if (chain > s.stats.maxChain) s.stats.maxChain = chain;
+    if (CHAIN_MOVES && chain >= 2 && ++s.chains % CHAIN_MOVES === 0) { s.drops++; s.stats.bonusDrops++; }
     m.forEach(p => { s.grid[p[0]][p[1]] = null; });
     revealAround(s, m); gravity(s.grid);
     if (s.won) break;
@@ -129,6 +140,11 @@ function usePower(s, r, c) {
 // ---------- bot ----------
 const clone = s => {
   const c = Object.assign({}, s); c.grid = s.grid.map(r => r.map(d => d && { kind: d.kind, v: d.v }));
+  // preview bot: anything the player can't see yet (a gray disc's revealed number, discs past the preview)
+  // becomes a 0 placeholder that never pops. Searching with made-up random values lets the search pick lines
+  // that only work because of a lucky reveal, which made deeper lookahead play WORSE. This also keeps the
+  // search from advancing the real game's RNG. (The old bot keeps its original behaviour so its numbers reproduce.)
+  if (BOT !== 'old') c.rnd = () => 0;
   c.queue = s.queue.slice(); c.stats = Object.assign({}, s.stats, { blastTier: s.stats.blastTier.slice() }); return c;
 };
 function heights(g) { const h = []; for (let c = 0; c < N; c++) { let k = 0; for (let r = 0; r < N; r++) if (g[r][c]) { k = N - r; break; } h.push(k); } return h; }
@@ -157,6 +173,32 @@ function bestDrop(s, lookahead) {
   }
   return { col: best, v: bestV };
 }
+// Preview bot: beam search over the discs the player can see. Ply 1 places the current disc, plies 2..k+1 place
+// the k preview discs (Easy 3, Normal 1, Difficult 0). Each ply keeps the BEAM best boards; a line's value is
+// the best board reachable at the end, blended with the immediate board so near-term safety still counts.
+const BEAM = +(process.env.SIM_BEAM || 5), BLEND = +(process.env.SIM_BLEND || 0.7);
+function bestDropPreview(s, preview) {
+  let best = null, bestV = -Infinity;
+  for (let c = 0; c < N; c++) {
+    const t = clone(s); if (!drop(t, c)) continue;
+    const v0 = evalState(t);
+    let frontier = [t], deep = v0;
+    for (let ply = 0; ply < preview && frontier.length; ply++) {
+      const next = [];
+      for (const f of frontier) {
+        if (f.dead || f.won) { next.push(f); continue; }
+        for (let c2 = 0; c2 < N; c2++) { const u = clone(f); if (drop(u, c2)) { u._v = evalState(u); next.push(u); } }
+      }
+      if (!next.length) break;
+      next.sort((a, b) => (b._v ?? evalState(b)) - (a._v ?? evalState(a)));
+      frontier = next.slice(0, BEAM);
+      deep = frontier[0]._v ?? evalState(frontier[0]);
+    }
+    const v = preview ? (1 - BLEND) * v0 + BLEND * deep : v0;
+    if (v > bestV) { bestV = v; best = c; }
+  }
+  return { col: best, v: bestV };
+}
 function bestBlast(s) {
   let best = null, bestV = -Infinity;
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
@@ -167,7 +209,7 @@ function bestBlast(s) {
 }
 // Policy: blast when it beats the best drop by a margin, or always when the board is in danger.
 function playGame(mode, seed) {
-  const s = newState(mode, mulberry(seed));
+  const s = newState(mode, mulberry(seed), seed);
   let n = 0;
   while (!s.dead && !s.won && n < MAX_DROPS) {
     const look = MODES[mode].pre > 0;
@@ -176,7 +218,7 @@ function playGame(mode, seed) {
       const maxH = Math.max(...heights(s.grid));
       if (b.at && (b.v > d.v + 60 || maxH >= 5)) { usePower(s, b.at[0], b.at[1]); continue; }
     }
-    const d = bestDrop(s, look);
+    const d = BOT === 'old' ? bestDrop(s, look) : bestDropPreview(s, MODES[mode].pre);
     if (d.col === null) { s.dead = true; break; }
     drop(s, d.col); n++;
   }
@@ -211,15 +253,18 @@ async function crossCheck() {
   console.log('cross-check vs real page (2000 random boards, findClear + gravity): ' + (bad ? bad + ' MISMATCHES' : 'identical'));
   if (bad) process.exit(1);
   console.log('tuning:', JSON.stringify(CFG));
+  console.log(`bot: ${BOT}, gray breaks: ${GRAY_ALL ? GRAY_ALL + ' in every mode' : 'Easy 1 / Normal 2 / Difficult 2'}, chain moves: ${CHAIN_MOVES ? '+1 per ' + CHAIN_MOVES + ' chain(s)' : 'off'}`);
   console.log(`games per mode: ${GAMES}, a game stops at ${MAX_DROPS} drops (= "plays forever")\n`);
   const rows = [];
-  for (const mode of ['easy', 'normal', 'hard']) {
+  for (const mode of (process.env.SIM_MODES || 'easy,normal,hard').split(',')) {
     const res = []; for (let g = 0; g < GAMES; g++) res.push(playGame(mode, 1000 + g));
     const q = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
     const dr = res.map(r => r.rounds), wins = res.filter(r => r.won), lost = res.filter(r => r.dead), cap = res.filter(r => r.capped);
     rows.push({
       mode, lost: lost.length, wonByScoreCap: wins.length, stillAliveAtLimit: cap.length,
       roundsMedian: q(dr, .5), roundsP10: q(dr, .1), roundsP90: q(dr, .9),
+      dropsMedian: q(res.map(r => r.drops), .5),
+      bonusDropsPerGame: +(res.reduce((a, r) => a + r.bonusDrops, 0) / res.length).toFixed(1),
       roundsToWinMedian: wins.length ? q(wins.map(r => r.rounds), .5) : '-',
       scoreMedian: q(res.map(r => r.score), .5),
       blastsPerGame: +(res.reduce((a, r) => a + r.blasts, 0) / res.length).toFixed(1),
@@ -229,5 +274,5 @@ async function crossCheck() {
     });
   }
   console.table(rows);
-  if (process.env.SIM_JSON) fs.writeFileSync(process.env.SIM_JSON, JSON.stringify(rows, null, 1));
+  if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify({ bot: BOT, gray: GRAY_ALL || 'default', chainMoves: CHAIN_MOVES, noblast: NOBLAST, games: GAMES, maxDrops: MAX_DROPS, cfg: override, rows }, null, 1));
 })();
