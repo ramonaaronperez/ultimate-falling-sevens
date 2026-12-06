@@ -9,7 +9,7 @@
    Usage: node tests/sim/difficulty.js [games per mode=40] [max drops per game=2500] [--cfg '{"perDisc":10}'] [--noblast]
             [--gray N]          gray discs need N breaks in EVERY mode (default: 2 everywhere, as in the game since Dec 6)
             [--chainmoves N]    +1 drop in the current round for every Nth chain (a pop at chain level 2+); 0 = off. Default: chainMoves from tuning
-            [--bot preview|old] preview (default): beam search over the current disc + the preview queue the mode shows
+            [--bot preview|old|expert] expert: preview search + Ramon's strategy tips in the board score. preview (default): beam search over the current disc + the preview queue the mode shows
                                 (Easy 3, Normal 1, Difficult 0). old: the original 1-ply bot with 2-ply on Easy/Normal.
             [--json file]       also write the summary rows as JSON
    Env: SIM_MODES=easy,normal (subset of modes), SIM_BEAM (default 5), SIM_BLEND (default 0.7, weight of the deepest ply).
@@ -25,7 +25,7 @@ const cfgIdx = args.indexOf('--cfg');
 const override = cfgIdx >= 0 ? JSON.parse(args.splice(cfgIdx, 2)[1]) : {};
 const GAMES = +args[0] || 40, MAX_DROPS = +args[1] || 2500;
 const CFG = Object.assign(JSON.parse(fs.readFileSync(path.join(WWW, 'tuning.json'), 'utf8')).cfg, override);
-const MODES = { easy: { pre: 3, power: 1, gray: 2 }, normal: { pre: 1, power: 1, gray: 2 }, hard: { pre: 0, power: 0, gray: 2 } };
+const MODES = { easy: { pre: 3, power: 1, gray: 2 }, normal: { pre: 1, power: 1, gray: 2 }, hard: { pre: 0, power: 0, gray: 2, nochain: 1 } };
 if (GRAY_ALL) for (const m in MODES) MODES[m].gray = GRAY_ALL;
 const CHAIN_MOVES = CHAIN_MOVES_ARG !== null ? +CHAIN_MOVES_ARG : +(CFG.chainMoves || 0);
 const N = 7;
@@ -89,7 +89,7 @@ function resolve(s, startChain, skipBonus) {
     const pts = stepPts(s, m, chain);
     if (MODES[s.mode].power && (CFG.chargeAll || chain >= 2)) s.meter = Math.min(CFG.thresholds[6], s.meter + pts);
     gain(s, pts); s.stats.pops += m.length; if (chain > s.stats.maxChain) s.stats.maxChain = chain;
-    if (CHAIN_MOVES && chain >= 2 && ++s.chains % CHAIN_MOVES === 0) { s.drops++; s.stats.bonusDrops++; }
+    if (CHAIN_MOVES && !MODES[s.mode].nochain && chain >= 2 && ++s.chains % CHAIN_MOVES === 0) { s.drops++; s.stats.bonusDrops++; }
     m.forEach(p => { s.grid[p[0]][p[1]] = null; });
     revealAround(s, m); gravity(s.grid);
     if (s.won) break;
@@ -160,6 +160,47 @@ function evalState(s) {
   const bump = h.reduce((a, x, i) => a + (i ? Math.abs(x - h[i - 1]) : 0), 0);
   return -filled * 10 - grays * 6 - maxH * 15 - danger - bump * 2 - (s.drops === 1 ? maxH * 10 : 0) + Math.log10(1 + s.score) * 2;
 }
+// Expert eval: evalState plus Ramon's strategy tips (Dec 6):
+//  1. keep the left/right edge columns low ("broken") so row runs stay short and 5/6/7 pop early
+//  2. keep a fully open column (or at least a safe spot for a 1)
+//  3. don't drop below the current height unless it pops (a buried small number can only pop sideways)
+//  4. 5/6/7 in a stack are fine (they pop as the column grows); small numbers that get covered get stuck
+//  5. don't leave 1s lying around
+// Weights can be overridden with SIM_W='{"stuck":12,...}' for tuning the bot itself.
+// Defaults from a weight search (200 games Normal + Difficult): penalising 1s and low edges helped; the "stuck"
+// and open-column terms made the bot worse in this form, so they are off (kept for experiments).
+const W = Object.assign({ stuck: 0, stuckSmall: 0, one: 12, open: 0, edge: 4, cover: 0 }, JSON.parse(process.env.SIM_W || '{}'));
+function evalExpert(s) {
+  const base = evalState(s); if (s.dead || s.won) return base;
+  const g = s.grid, h = heights(g);
+  let pen = 0;
+  for (let c = 0; c < N; c++) for (let r = N - h[c]; r < N; r++) {
+    const d = g[r][c]; if (!d || d.kind !== 'n') continue;
+    if (d.v === 1) pen += W.one;
+    if (d.v < h[c]) {                      // column already taller than the number: it can only pop sideways now
+      pen += W.stuck + (d.v <= 3 ? W.stuckSmall : 0);
+      const above = h[c] - (N - r);        // discs stacked on top of it
+      if (d.v <= 3) pen += above * W.cover;
+    }
+  }
+  const minH = Math.min(...h);
+  const bonus = (minH === 0 ? W.open : 0) + (h[0] < h[1] ? W.edge : 0) + (h[6] < h[5] ? W.edge : 0);
+  return base - pen + bonus;
+}
+// Expectimax ply for the expert bot: the next unseen disc is 1..7 with equal odds; for each value take the best
+// column, then average. This is how a player thinks "will this spot still be OK whatever comes next?"
+const EXP = +(process.env.SIM_EXP ?? 1);
+function expValue(s, ev) {
+  if (s.dead || s.won) return ev(s);
+  let tot = 0;
+  for (let v = 1; v <= 7; v++) {
+    let b = -1e12;
+    for (let c = 0; c < N; c++) { const u = clone(s); u.queue[0] = v; if (drop(u, c)) b = Math.max(b, ev(u)); }
+    tot += b;
+  }
+  return tot / 7;
+}
+const EVAL = () => BOT === 'expert' ? evalExpert : evalState;
 function bestDrop(s, lookahead) {
   let best = null, bestV = -Infinity;
   for (let c = 0; c < N; c++) {
@@ -179,6 +220,7 @@ function bestDrop(s, lookahead) {
 // the best board reachable at the end, blended with the immediate board so near-term safety still counts.
 const BEAM = +(process.env.SIM_BEAM || 5), BLEND = +(process.env.SIM_BLEND || 0.7);
 function bestDropPreview(s, preview) {
+  const evalState = EVAL();
   let best = null, bestV = -Infinity;
   for (let c = 0; c < N; c++) {
     const t = clone(s); if (!drop(t, c)) continue;
@@ -195,12 +237,14 @@ function bestDropPreview(s, preview) {
       frontier = next.slice(0, BEAM);
       deep = frontier[0]._v ?? evalState(frontier[0]);
     }
-    const v = preview ? (1 - BLEND) * v0 + BLEND * deep : v0;
+    if (BOT === 'expert' && EXP) deep = preview ? expValue(frontier[0], evalState) : expValue(t, evalState);
+    const v = (preview || (BOT === 'expert' && EXP)) ? (1 - BLEND) * v0 + BLEND * deep : v0;
     if (v > bestV) { bestV = v; best = c; }
   }
   return { col: best, v: bestV };
 }
 function bestBlast(s) {
+  const evalState = EVAL();
   let best = null, bestV = -Infinity;
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const t = clone(s); if (!usePower(t, r, c)) continue;
@@ -215,7 +259,7 @@ function playGame(mode, seed) {
   while (!s.dead && !s.won && n < MAX_DROPS) {
     const look = MODES[mode].pre > 0;
     if (!NOBLAST && MODES[mode].power && tierOf(s.meter) > 0) {
-      const d = bestDrop(s, false), b = bestBlast(s);
+      const d = BOT === 'expert' ? bestDropPreview(s, 0) : bestDrop(s, false), b = bestBlast(s);
       const maxH = Math.max(...heights(s.grid));
       if (b.at && (b.v > d.v + 60 || maxH >= 5)) { usePower(s, b.at[0], b.at[1]); continue; }
     }
@@ -264,7 +308,7 @@ async function crossCheck() {
     rows.push({
       mode, lost: lost.length, wonByScoreCap: wins.length, stillAliveAtLimit: cap.length,
       roundsMedian: q(dr, .5), roundsP10: q(dr, .1), roundsP90: q(dr, .9),
-      dropsMedian: q(res.map(r => r.drops), .5),
+      dropsMedian: q(res.map(r => r.drops), .5), dropsMean: Math.round(res.reduce((a, r) => a + r.drops, 0) / res.length),
       bonusDropsPerGame: +(res.reduce((a, r) => a + r.bonusDrops, 0) / res.length).toFixed(1),
       roundsToWinMedian: wins.length ? q(wins.map(r => r.rounds), .5) : '-',
       scoreMedian: q(res.map(r => r.score), .5),

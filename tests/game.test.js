@@ -111,11 +111,19 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   ok(sv.grid[6][0]&&sv.grid[6][0][0]==='c','Easy: one break only cracks a gray disc',JSON.stringify(sv.grid[6][0]));
   ok(sv.drops===4&&(sv.chains|0)===0,'a pop without a chain earns no extra move','drops '+sv.drops+' chains '+sv.chains);
   g=empty(); g[6][0]=n(3); g[5][0]=n(3); g[6][1]=n(7);
-  L=load('easy',{grid:g,queue:[7,7,7,7]}); await sl(200);
+  const CM=Math.max(1,T.chainMoves|0);   // start one chain short of the Nth, so this chain step earns the move
+  L=load('easy',{grid:g,queue:[7,7,7,7],chains:CM-1}); await sl(200);
   await dropAt(L,2); sv=saved(L,'easy');   // row 6 = 3,7,7: the bottom 3 pops, the 3 above falls in and pops at chain step 2
   ok(sv.grid[6][0]===0&&sv.grid[5][0]===0,'two-step chain cleared column 0',JSON.stringify(sv.grid.map(r=>r[0])));
-  ok(sv.drops===5-1+T.chainMoves&&sv.chains===1,'chain step 2 earns +1 move (5 - 1 drop + 1)','drops '+sv.drops+' chains '+sv.chains);
+  ok(sv.drops===5-1+(T.chainMoves>0?1:0)&&sv.chains===CM,'the Nth chain step earns +1 move (5 - 1 drop + 1)','drops '+sv.drops+' chains '+sv.chains);
   ok(L.d.getElementById('prog').style.height==='100%','moves bar caps at 100%',L.d.getElementById('prog').style.height);
+  if(T.chainMoves>1){ g=empty(); g[6][0]=n(3); g[5][0]=n(3); g[6][1]=n(7);
+    L=load('easy',{grid:g,queue:[7,7,7,7],chains:0}); await sl(200); await dropAt(L,2); sv=saved(L,'easy');
+    ok(sv.drops===4&&sv.chains===1,'a chain step that is not the Nth earns nothing','drops '+sv.drops+' chains '+sv.chains); }
+  g=empty(); g[6][0]=n(3); g[5][0]=n(3); g[6][1]=n(7);
+  L=load('hard',{grid:g,queue:[7,7,7,7],chains:CM-1}); await sl(200);
+  await dropAt(L,2); sv=saved(L,'hard');
+  ok(sv.grid[6][0]===0&&sv.drops===4,'Difficult: chains earn no extra moves','drops '+sv.drops);
 
   // 5. new: tuning tab gone, Sound in mode row, widths, leaderboard reset, test tuning, Excel shapes
   L=load(null,null,w=>{w.localStorage.setItem('ufs_scores',JSON.stringify([{s:999,r:3,d:RESET-1e8,m:'easy',n:'OLD'},{s:5,r:1,d:RESET+1000,m:'easy'}]))}); await sl(200);
