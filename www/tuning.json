@@ -35,7 +35,7 @@
     ],
     "powerDisc": 10,
     "fullClear": 10000,
-    "roundBonus": 50000,
+    "roundBonus": 30000,
     "boardClear": 100000,
     "thresholds": [
       250000,
@@ -48,7 +48,7 @@
     ],
     "chargeAll": 1,
     "dropsPerRound": 5,
-    "chainMoves": 2,
+    "chainMoves": 3,
     "maxScore": 999999999
   }
 }
