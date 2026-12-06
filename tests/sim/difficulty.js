@@ -19,7 +19,8 @@ const fs = require('fs'), path = require('path');
 const WWW = path.join(__dirname, '..', '..', 'www');
 const args = process.argv.slice(2);
 const NOBLAST = args.includes('--noblast'); if (NOBLAST) args.splice(args.indexOf('--noblast'), 1);
-// --pickblast: a level-N Power Blast pops up to N single discs the player picks (instead of an N x N area)
+// --pickblast: each Power Blast level is one single-disc pop the player aims; using k of them drops the meter
+// to the start of level N-k (as in the game since Dec 6, blastPick 1)
 const PICK = args.includes('--pickblast'); if (PICK) args.splice(args.indexOf('--pickblast'), 1);
 function flag(name, dflt) { const i = args.indexOf(name); if (i < 0) return dflt; const v = args[i + 1]; args.splice(i, 2); return v; }
 const GRAY_ALL = +flag('--gray', 0), CHAIN_MOVES_ARG = flag('--chainmoves', null), BOT = flag('--bot', 'preview'), JSON_OUT = flag('--json', process.env.SIM_JSON || '');
@@ -247,7 +248,7 @@ function bestDropPreview(s, preview) {
 }
 function usePick(s, cells) {   // pick-blast: pop the chosen single discs at once
   const t = tierOf(s.meter); if (!t || !cells.length || cells.length > t) return false;
-  s.meter = 0; s.stats.blasts++; s.stats.blastTier[t]++;
+  const left = t - cells.length; s.meter = left > 0 ? CFG.thresholds[left - 1] : 0; s.stats.blasts += cells.length; s.stats.blastTier[t]++;
   gain(s, cells.length * CFG.powerDisc);
   cells.forEach(p => { s.grid[p[0]][p[1]] = null; });
   revealAround(s, cells); gravity(s.grid);

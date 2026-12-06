@@ -116,7 +116,7 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   // 4c. Pick-style Power Blast (blastPick 1, Dec 6): level N breaks up to N discs the player taps
   { const g2=empty(); for(let c=0;c<7;c++){g2[6][c]=n(7);g2[5][c]=n(6)} g2[4][3]=n(5);
     const L2=load('easy',{grid:g2,queue:[4,4,4,4],meter:(T.thresholds[1]+T.thresholds[2])/2},w=>w.localStorage.setItem('ufs_cfg_dev',JSON.stringify(Object.assign({},T,{blastPick:1})))); await sl(200);   // level 2
-    ok(/2-disc blast/.test(L2.d.getElementById('pname').textContent),'meter names the 2-disc blast',L2.d.getElementById('pname').textContent);
+    ok(/2 blasts ready/.test(L2.d.getElementById('pname').textContent),'meter names the 2-disc blast',L2.d.getElementById('pname').textContent);
     const ub2=L2.d.getElementById('usep'); ub2.click(); await sl(20);
     ok(L2.d.querySelectorAll('.disc.tgt').length===0,'nothing picked yet');
     key(L2,'Enter'); await sl(50); ok(saved(L2,'easy').meter>0&&ub2.textContent==='Blast!','Blast! with no picks does nothing');
@@ -128,10 +128,18 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
     key(L2,'ArrowLeft'); key(L2,' '); ok(L2.d.querySelectorAll('.disc.tgt').length===1,'Space on a picked disc unpicks it');
     key(L2,' '); ok(L2.d.querySelectorAll('.disc.tgt').length===2,'and picks it again');
     key(L2,'Enter'); await sl(1500); const s2=saved(L2,'easy');
-    ok(s2.meter<T.thresholds[0],'pick blast spends the whole meter (only pops after it recharge it)',s2.meter);
+    ok(s2.meter<T.thresholds[0],'using both blasts empties the meter (only pops after it recharge it)',s2.meter);
     ok(s2.grid[4][3]===0&&s2.grid[0].every(x=>!x),'the picked 5 is gone',JSON.stringify(s2.grid));
     ok(s2.grid.flat().filter(x=>x).length<=13,'two discs broken (plus any pops after)',s2.grid.flat().filter(x=>x).length);
     ok(L2.errs.length===0,'no errors during pick blast',L2.errs); }
+  { const g3=empty(); for(let c=0;c<7;c++){g3[6][c]=n(7);g3[5][c]=n(6)} g3[4][3]=n(5);
+    const m3=T.thresholds[2]-25000;   // 2 blasts, 25k short of the 3rd
+    const L3=load('easy',{grid:g3,queue:[4,4,4,4],meter:m3},w=>w.localStorage.setItem('ufs_cfg_dev',JSON.stringify(Object.assign({},T,{blastPick:1})))); await sl(200);
+    L3.d.getElementById('usep').click(); await sl(20); key(L3,'ArrowDown'); key(L3,' '); key(L3,'Enter'); await sl(1500);
+    const s3=saved(L3,'easy');
+    ok(s3.grid[4][3]===0,'one blast broke the picked disc');
+    ok(s3.meter>=T.thresholds[0]&&s3.meter<T.thresholds[1],'using 1 of 2 blasts drops the meter to the start of level 1 (plus any pops after)',s3.meter);
+    ok(/1 blast ready/.test(L3.d.getElementById('pname').textContent),'1 blast left',L3.d.getElementById('pname').textContent); }
 
   // 4b. S-10 rules (Dec 6): gray discs take two breaks in Easy too; each chain step (2+) earns +1 drop this round
   g=empty(); g[6][0]=G;

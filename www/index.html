@@ -174,7 +174,7 @@ td.bl{background:rgba(242,176,30,.25);font-weight:700}
 <h3>Popping</h3><ul><li>Drop the disc above the board into any column.</li><li>A numbered disc pops when its number equals the length of the unbroken row or column of discs it sits in (gray discs count toward that length).</li><li>Discs above a pop fall, and new pops can chain.</li><li>Chains carry over a round end: if the rising gray row sets off more pops, they continue the same chain count and multiplier.</li></ul>
 <h3>Gray discs and rounds</h3><ul><li>A pop next to a gray disc reveals its number. It takes two breaks in every mode: the first cracks it (a cut-gem pattern appears), the second reveals the number. Every cleared disc touching it counts as one break, so two discs popping next to it at once (say one above and one to the right) open it in one go.</li><li>A round is 5 drops by default (the red bar on the left shows moves remaining).</li><li>Chains earn extra moves in Easy and Normal: chain steps (any pop at chain step 2 or later) are counted through the game, and every few of them add one drop to the current round. Difficult gets no extra moves.</li><li>Each finished round pays a round bonus, then a row of 7 gray discs rises. Round 1 starts without one.</li></ul>
 
-<h3>Power Blast</h3><ul><li>Points charge the Power Blast meter. The more it holds, the higher the level (1-7).</li><li>A level-N blast breaks up to N discs that you pick: level 1 breaks one disc, level 7 breaks seven.</li><li>Press Power Blast, tap the discs you want (tap again to unpick; arrow keys and Space work too), then press Blast!. Cancel keeps your charge.</li><li>Firing uses the whole meter and sets it back to 0, even if you pick fewer discs than the level allows.</li></ul>
+<h3>Power Blast</h3><ul><li>Points charge the Power Blast meter. Each level it reaches (1-7) is one blast in stock.</li><li>Each blast breaks one disc you pick. Press Power Blast, tap a disc (tap again to unpick; arrow keys and Space work too), then press Blast!. You can pick several discs at once, up to the blasts you have.</li><li>Every disc you break uses one blast, and the meter drops back to the start of the level you have left. Example: 2 blasts with 975,000 of 1,000,000 toward the 3rd; use one and you have 1 blast at 250,000, so the 2nd has to be built again from scratch.</li><li>Cancel keeps your charge.</li></ul>
 <h3>Scoring</h3><ul><li>Each pop: discs popped × number × 10, times the chain multiplier for that step.</li><li>Bonuses: round bonus, empty board bonus, and the empty board using a full-board Power Blast bonus.</li></ul>
 <h3>Modes</h3><ul><li>Easy: next 3 discs shown. If you're good enough, you might play forever.</li><li>Normal: next disc shown. You'll lose eventually.</li><li>Difficult: no next disc, no Power Blast and no extra moves from chains. You might lose immediately.</li><li>Each mode keeps its own game in progress. Switch modes any time and come back to the same board, score and round, even after closing the page. High scores are kept separately for each mode. If your score makes a mode's top 10, the end screen asks for your initials (up to 3 letters or numbers) to show on the leaderboard.</li></ul>
 <h3>Sound</h3><ul><li>Every moment in the game has its own sound, and you pick each one (or None) in the Sounds tab.</li><li>The Sound button at the top turns all sound on or off. Settings are remembered.</li></ul>
@@ -860,7 +860,7 @@ function area(r,c,t){   // the tapped cell sits at (or just up-left of) the shap
   var w=CFG.blastW[t-1], h=CFG.blastH[t-1];
   return {w:w,h:h,r0:Math.max(0,Math.min(N-h,r-Math.floor((h-1)/2))),c0:Math.max(0,Math.min(N-w,c-Math.floor((w-1)/2)))};
 }
-function blastName(t){if(CFG.blastPick)return t===1?'1-disc blast':t+'-disc blast';var w=CFG.blastW[t-1],h=CFG.blastH[t-1];return w>=N&&h>=N?'Full clear':w*h===1?'Single disc':w+'\u00d7'+h+' blast'}
+function blastName(t){if(CFG.blastPick)return t===1?'1 blast ready':t+' blasts ready';var w=CFG.blastW[t-1],h=CFG.blastH[t-1];return w>=N&&h>=N?'Full clear':w*h===1?'Single disc':w+'\u00d7'+h+' blast'}
 /* ---- Power Blast aiming: preview the discs that will break, move it, then fire ---- */
 var aimR=3, aimC=3, aimDrag=false, picks=[];   // picks: discs chosen for a pick-style blast (CFG.blastPick)
 function pickIdx(r,c){for(var i=0;i<picks.length;i++)if(picks[i][0]===r&&picks[i][1]===c)return i;return -1}
@@ -914,10 +914,13 @@ async function usePower(r,c){
   var pick=!!CFG.blastPick, a, cells;
   if(pick){cells=picks.filter(function(p){return grid[p[0]][p[1]]}).slice(0,t);if(!cells.length){say('Tap the discs you want to break first');SFX.play('nope');return}}
   else{a=area(r,c,t);cells=areaCells(a);if(!cells.length){say('Nothing there: move the blast onto some discs');SFX.play('nope');return}}
-  busy=true; aim=false; aimDrag=false; picks=[]; meter=0; pp=0;   // a Power Blast spends the whole meter
+  busy=true; aim=false; aimDrag=false; picks=[];
+  // pick style: each disc uses one level, and the meter drops to the start of the level that is left (Ramon, Dec 6);
+  // shape style: a Power Blast spends the whole meter
+  if(pick){var left=t-cells.length;pp=left;meter=left>0?CFG.thresholds[left-1]:0}else{meter=0;pp=0}
   SFX.play('blast',t);
   if(!pick&&blastName(t)==='Full clear'){skipBonus=true;gain(FULL);say('Full clear!  +'+FULL.toLocaleString(),true)}
-  else{var pts=cells.length*CFG.powerDisc;gain(pts);say(blastName(t)+'  +'+pts.toLocaleString(),true)}
+  else{var pts=cells.length*CFG.powerDisc;gain(pts);say((pick?'Power Blast \u00d7'+cells.length:blastName(t))+'  +'+pts.toLocaleString()+(pick&&pp?'  ('+pp+' left)':''),true)}
   cells.forEach(function(p){var el=els[grid[p[0]][p[1]].id];if(el)el.classList.add('pop')});
   if(pick)cells.forEach(function(p){FX.blast({r0:p[0],c0:p[1],w:1,h:1},Math.min(3,t))}); else FX.blast(a,t);
   FX.pop(cells,1,!pick&&blastName(t)==='Full clear'?FULL:cells.length*CFG.powerDisc,blastName(t));
