@@ -48,7 +48,7 @@
     ],
     "chargeAll": 1,
     "dropsPerRound": 5,
-    "chainMoves": 1,
+    "chainMoves": 2,
     "maxScore": 999999999
   }
 }
