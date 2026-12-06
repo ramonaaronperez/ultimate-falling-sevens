@@ -19,6 +19,8 @@ const fs = require('fs'), path = require('path');
 const WWW = path.join(__dirname, '..', '..', 'www');
 const args = process.argv.slice(2);
 const NOBLAST = args.includes('--noblast'); if (NOBLAST) args.splice(args.indexOf('--noblast'), 1);
+// --pickblast: a level-N Power Blast pops up to N single discs the player picks (instead of an N x N area)
+const PICK = args.includes('--pickblast'); if (PICK) args.splice(args.indexOf('--pickblast'), 1);
 function flag(name, dflt) { const i = args.indexOf(name); if (i < 0) return dflt; const v = args[i + 1]; args.splice(i, 2); return v; }
 const GRAY_ALL = +flag('--gray', 0), CHAIN_MOVES_ARG = flag('--chainmoves', null), BOT = flag('--bot', 'preview'), JSON_OUT = flag('--json', process.env.SIM_JSON || '');
 const cfgIdx = args.indexOf('--cfg');
@@ -243,7 +245,32 @@ function bestDropPreview(s, preview) {
   }
   return { col: best, v: bestV };
 }
+function usePick(s, cells) {   // pick-blast: pop the chosen single discs at once
+  const t = tierOf(s.meter); if (!t || !cells.length || cells.length > t) return false;
+  s.meter = 0; s.stats.blasts++; s.stats.blastTier[t]++;
+  gain(s, cells.length * CFG.powerDisc);
+  cells.forEach(p => { s.grid[p[0]][p[1]] = null; });
+  revealAround(s, cells); gravity(s.grid);
+  resolve(s, 1);
+  return true;
+}
+// Greedy targeting: add one disc at a time, each time the one that leaves the best board; stop when another pick
+// no longer helps or the level's count is reached.
+function bestPick(s) {
+  const evalState = EVAL(), t = tierOf(s.meter); let picks = [], bestV = -Infinity;
+  for (let k = 0; k < t; k++) {
+    let add = null, v1 = bestV;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (!s.grid[r][c] || picks.some(p => p[0] === r && p[1] === c)) continue;
+      const u = clone(s); if (!usePick(u, picks.concat([[r, c]]))) continue;
+      const v = evalState(u); if (v > v1) { v1 = v; add = [r, c]; }
+    }
+    if (!add) break; picks.push(add); bestV = v1;
+  }
+  return { at: picks.length ? picks : null, v: bestV };
+}
 function bestBlast(s) {
+  if (PICK) return bestPick(s);
   const evalState = EVAL();
   let best = null, bestV = -Infinity;
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
@@ -261,7 +288,7 @@ function playGame(mode, seed) {
     if (!NOBLAST && MODES[mode].power && tierOf(s.meter) > 0) {
       const d = BOT === 'expert' ? bestDropPreview(s, 0) : bestDrop(s, false), b = bestBlast(s);
       const maxH = Math.max(...heights(s.grid));
-      if (b.at && (b.v > d.v + 60 || maxH >= 5)) { usePower(s, b.at[0], b.at[1]); continue; }
+      if (b.at && (b.v > d.v + 60 || maxH >= 5)) { if (PICK) usePick(s, b.at); else usePower(s, b.at[0], b.at[1]); continue; }
     }
     const d = BOT === 'old' ? bestDrop(s, look) : bestDropPreview(s, MODES[mode].pre);
     if (d.col === null) { s.dead = true; break; }
