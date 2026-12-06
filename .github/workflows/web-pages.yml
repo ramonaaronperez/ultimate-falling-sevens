@@ -3,7 +3,8 @@ name: Publish web version (GitHub Pages)
 on:
   push:
     branches: [main]
-    paths: ['www/**']
+    # tuning.json-only pushes are rebuilt by sync-tuning.yml after it updates DEF
+    paths: ['www/**', '!www/tuning.json']
   workflow_dispatch:
 
 permissions:
@@ -27,5 +28,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: www
-      - id: deploy
+      # GitHub sometimes can't see a just-uploaded artifact yet ("No artifacts named github-pages").
+      # Retry the deploy once in the same attempt instead of failing the run.
+      - id: deploy1
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy1.outcome == 'failure'
+        run: sleep 30
+      - id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - id: deploy
+        run: echo "page_url=${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url }}" >> "$GITHUB_OUTPUT"
