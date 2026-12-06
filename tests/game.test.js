@@ -34,6 +34,15 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   ok(rows.length===15,'15 sound moments listed',rows.length);
   ok(L.d.getElementById('v-play').hidden&&!L.d.getElementById('v-sounds').hidden,'Sounds tab shows');
   const opts=[...L.d.querySelectorAll('#sndlist select')].map(s=>s.options.length); ok(opts.every(n=>n>=3),'every moment has 3+ choices incl None',opts.join(','));
+  ok(opts.every(n=>n>=6),'every moment has 6+ choices incl None (Dec 6 sound pack)',opts.join(','));
+  { // every variant of every moment plays without throwing and schedules audio
+    const bad=[]; for(const sel of L.d.querySelectorAll('#sndlist select')){ for(const o of [...sel.options]){ if(o.value==='none')continue;
+      const n0=L.ev.length; sel.value=o.value; sel.dispatchEvent(new L.w.Event('change',{bubbles:true})); if(L.ev.length===n0)bad.push(sel.dataset.ev+':'+o.value); } }
+    ok(bad.length===0,'every sound variant plays',bad.join(','));
+    L.w.localStorage.removeItem('ufs_sfx'); }
+  { const fs2=L.d.getElementById('fxsel'); ok(fs2&&fs2.value==='auto','Animations setting defaults to Auto',fs2&&fs2.value);
+    fs2.value='reduced'; fs2.dispatchEvent(new L.w.Event('change',{bubbles:true})); ok(L.w.localStorage.getItem('ufs_fx')==='reduced','Animations setting saved');
+    L.w.localStorage.removeItem('ufs_fx'); }
   // preview plays even while muted, choice persists
   let before=L.ev.length; L.d.querySelector('[data-play="blast"]').click(); ok(L.ev.length>before,'Play button previews sound');
   const sel=L.d.querySelector('select[data-ev="pop"]'); sel.value='marimba'; sel.dispatchEvent(new L.w.Event('change',{bubbles:true}));
