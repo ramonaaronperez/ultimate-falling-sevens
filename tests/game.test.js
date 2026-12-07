@@ -33,7 +33,7 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   const rows=L.d.querySelectorAll('#sndlist .srow');
   ok(rows.length===15,'15 sound moments listed',rows.length);
   ok(L.d.getElementById('v-play').hidden&&!L.d.getElementById('v-sounds').hidden,'Sounds tab shows');
-  const opts=[...L.d.querySelectorAll('#sndlist select')].map(s=>s.options.length); ok(opts.every(n=>n>=3),'every moment has 3+ choices incl None',opts.join(','));
+  const opts=[...L.d.querySelectorAll('#sndlist select')].map(s=>s.options.length);
   ok(opts.every(n=>n>=6),'every moment has 6+ choices incl None (Dec 6 sound pack)',opts.join(','));
   { // every variant of every moment plays without throwing and schedules audio
     const bad=[]; for(const sel of L.d.querySelectorAll('#sndlist select')){ for(const o of [...sel.options]){ if(o.value==='none')continue;
@@ -49,12 +49,11 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   ok(JSON.parse(L.w.localStorage.getItem('ufs_sfx')).pop==='marimba','pick saved');
   const s2=L.d.querySelector('select[data-ev="drop"]'); s2.value='none'; s2.dispatchEvent(new L.w.Event('change',{bubbles:true}));
   L.d.getElementById('sndreset').click(); ok(L.w.localStorage.getItem('ufs_sfx')==='{}','reset clears picks');
-  // play every variant of every event once (catches synth errors)
-  const vm=L.w; const cnt=L.ev.length; let tried=0;
-  for(const s of L.d.querySelectorAll('#sndlist select')){for(const o of s.options){s.value=o.value;s.dispatchEvent(new vm.Event('change',{bubbles:true}));tried++}}
-  ok(L.errs.length===0,'all '+tried+' variants play without errors',L.errs); ok(L.ev.length>cnt+100,'variants produced audio',L.ev.length-cnt);
+  ok(L.errs.length===0,'sound variants play without errors',L.errs);
   for(const t of ['play','scores','info','sounds']){L.d.querySelector(`[data-t="${t}"]`).click();ok(!L.d.getElementById('v-'+t).hidden,'tab '+t)}
-  ok(!/power-up|Use power|explosion/i.test(L.d.getElementById('v-info').textContent),'Info text updated');
+  { const info=L.d.getElementById('v-info').textContent;
+    ok(!/power-up|Use power|explosion|Tuning tab/i.test(info),'Info text has no retired features');
+    ok(info.includes('× '+T.perDisc.toLocaleString('en-US')+',')&&info.includes(T.maxScore.toLocaleString('en-US')+'.')&&info.includes(T.dropsPerRound+' drops'),'Info shows the live tuning (points per disc, final score, drops per round)'); }
 
   { const m=html.match(/var DEF=(\{[^;]*\});/); const D=new Function('return '+m[1])();
     ok(JSON.stringify(D)===JSON.stringify(T),'DEF in index.html matches tuning.json'); }
@@ -174,5 +173,4 @@ const saved=(L,m)=>JSON.parse(L.w.localStorage.getItem('ufs_games'))[m];
   L=load('easy',null,w=>{w.localStorage.setItem('ufs_cfg_dev',JSON.stringify({dropsPerRound:3,blastW:[1,2,3,4,5,6,7],blastH:[1,1,1,1,1,1,7]}))}); await sl(200);
   ok(/TEST TUNING ON/.test(L.d.getElementById('modedesc').textContent),'test tuning badge shows');
   ok(L.d.getElementById('prog').style.height==='100%','game started under test tuning');
-  L.d.getElementById('again'); 
   console.log('pass',pass,'fail',fail);process.exit(0)})();

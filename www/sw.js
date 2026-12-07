@@ -1,6 +1,6 @@
 /* Ultimate Falling Sevens service worker: cache the app shell so it plays offline.
    Bump VERSION whenever index.html changes so installed copies pick up the update. */
-const VERSION = 'ufs-v13';
+const VERSION = 'ufs-v14';
 const FILES = ['./', 'index.html', 'tuning.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
