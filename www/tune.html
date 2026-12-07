@@ -97,11 +97,11 @@ ol.how{padding-left:20px;margin:6px 0}
 <script>
 {
 const N=7;
-// Must match DEF in index.html (the fallback when tuning.json can't load).
-const DEF={perDisc:10,chainMult:[1,2,4,10,20,50,150,600,3000,18000],blastW:[1,2,3,4,5,6,7],blastH:[1,2,2,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:25000,boardClear:100000,thresholds:[500000,1000000,2000000,4000000,8000000,16000000,32000000],chargeAll:0,blastPick:0,dropsPerRound:5,chainMoves:0,maxScore:999999999999};
+// Kept equal to www/tuning.json by scripts/sync-tuning.js (the fallback when tuning.json can't load).
+const DEF={perDisc:100,chainMult:[1,32,64,128,256,512,1024,2048,4096,8192],blastW:[1,2,3,4,5,6,7],blastH:[1,2,3,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:30000,boardClear:100000,thresholds:[250000,500000,1000000,2000000,4000000,8000000,16000000],chargeAll:1,blastPick:1,dropsPerRound:5,chainMoves:3,maxScore:999999999};
 const MAXSAFE=9007199254740991;
 const GROUPS={
-  'g-power':[['thresholds','Meter needed for levels 1-7','Each Power Blast uses the whole meter, so the level is set by how much you saved up.'],
+  'g-power':[['thresholds','Meter needed for levels 1-7','Pick style: each disc broken uses one level and the meter drops to the start of the level left. Shape style: a blast uses the whole meter.'],
              ['chargeAll','What charges the meter','0 = only chain steps 2 and later, 1 = every point scored'],
              ['blastPick','Blast style','1 = level N pops up to N discs the player picks (shapes above unused), 0 = level N blasts the shape above'],
              ['powerDisc','Points per disc broken by a Power Blast',''],

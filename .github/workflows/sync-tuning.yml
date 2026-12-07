@@ -41,7 +41,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add www/index.html www/sw.js
+          git add www/index.html www/tune.html www/sw.js
           git commit -m "Sync DEF with tuning.json (automatic)"
           for i in 1 2 3; do
             git push origin HEAD:main && break

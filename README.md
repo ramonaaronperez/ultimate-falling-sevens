@@ -16,7 +16,9 @@ One codebase, three ways to ship:
 www/                   the game (index.html) + manifest, offline service worker, icons
 android/               Capacitor Android project (generated, with custom icons, portrait lock, signing)
 capacitor.config.json  app id com.ramonperez.fallingsevens, name "Falling Sevens"
-.github/workflows/     android-apk.yml (builds the APK), web-pages.yml (publishes www/)
+.github/workflows/     android-apk.yml (APK), android-release.yml (Play AAB), web-pages.yml (publishes www/),
+                       sync-tuning.yml (tuning.json -> game), difficulty-sims.yml (bot difficulty test)
+tests/                 npm test (game, admin tool, fuzz) and tests/sim/difficulty.js (npm run sim)
 ```
 
 **Edit the game only in `www/index.html`.** Every push to `main` rebuilds the APK and republishes the web version.
@@ -58,6 +60,31 @@ Keeps the same key on every build, so new APKs install **over** the old one and 
 1. Register free as an individual developer in Partner Center (storedeveloper.microsoft.com).
 2. Go to pwabuilder.com → enter the GitHub Pages URL → **Package for stores → Windows** → upload the package in Partner Center.
 
+## Difficulty sims (how long a strong player lasts in each mode)
+
+A bot plays Easy, Normal and Difficult with the published tuning (`www/tuning.json`) and reports the median rounds
+it survives, the spread (10th-90th percentile and min-max), and how often it is still alive at the drop cap.
+Games are seeded, so the same tuning always gives the same numbers. Treat the result as a floor: a good human
+player lasts longer than the bot.
+
+**From GitHub (nothing to install):** Actions → **Difficulty sims** → **Run workflow**. Optional inputs: games per
+mode, drop cap, tuning overrides as JSON (e.g. `{"chainMoves":5}`), modes, bot. The table appears on the run's
+summary page; `sim-results.md/.json` are under **Artifacts**. 50 games per mode takes about a minute.
+
+**On your PC** (Node 22+ and `npm ci` once):
+
+```
+npm run sim                                    # 50 games per mode, cap 1,500 drops, published tuning
+npm run sim -- 100                             # 100 games per mode
+npm run sim -- 50 1500 --set chainMoves=5      # try a tuning change without editing tuning.json
+npm run sim -- --set thresholds=500000,1000000,2000000,4000000,8000000,16000000,32000000 --modes easy,normal
+npm run sim -- --md results.md --json results.json
+```
+
+Other options: `--cfg '{"chainMoves":5}'` (several fields as JSON), `--bot preview` (faster, weaker bot),
+`--noblast` (bot never uses Power Blast). The simulator (`tests/sim/difficulty.js`) checks its copy of the rules
+against the real game page before every run and stops if they differ.
+
 ## Building locally instead (optional)
 
 Needs Node 24+, JDK 21 and Android Studio (for the Android SDK).
@@ -72,6 +99,6 @@ Or `npx cap open android` and use **Build → Build APK(s)** in Android Studio. 
 
 ## Notes
 
-- **Saving:** scores, tuning and games save on the device. The cross-device sync from the Claude-hosted version doesn't exist outside Claude; true sync would need a backend (e.g. Firebase).
+- **Saving:** scores, settings and games save on the device. The cross-device sync from the Claude-hosted version doesn't exist outside Claude; true sync would need a backend (e.g. Firebase).
 - **App id** `com.ramonperez.fallingsevens` is permanent once on Google Play; change it in `capacitor.config.json` and `android/app/build.gradle` before the first store upload if you want something else.
 - **Store name:** keep "Drop7" out of titles and listings (another company's trademark).

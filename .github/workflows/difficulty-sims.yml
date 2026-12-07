@@ -1,0 +1,62 @@
+name: Difficulty sims
+
+# Run by hand: Actions -> Difficulty sims -> Run workflow. A bot plays every mode with the published tuning
+# (www/tuning.json on the chosen branch) plus any overrides, and the results table appears on the run's summary page
+# and as a downloadable artifact. 50 games per mode takes about a minute.
+
+on:
+  workflow_dispatch:
+    inputs:
+      games:
+        description: 'Games per mode'
+        default: '50'
+      max_drops:
+        description: 'Drop cap per game (a game that reaches it counts as "alive at cap")'
+        default: '1500'
+      cfg:
+        description: 'Tuning overrides as JSON, e.g. {"chainMoves":5} (blank = published tuning as is)'
+        required: false
+      modes:
+        description: 'Modes to play'
+        default: 'easy,normal,hard'
+      bot:
+        description: 'Bot'
+        type: choice
+        options: [expert, preview]
+        default: expert
+
+permissions:
+  contents: read
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run the simulator
+        env:
+          GAMES: ${{ inputs.games }}
+          MAX_DROPS: ${{ inputs.max_drops }}
+          CFG: ${{ inputs.cfg }}
+          MODES: ${{ inputs.modes }}
+          BOT: ${{ inputs.bot }}
+        run: |
+          set -o pipefail
+          node tests/sim/difficulty.js "$GAMES" "$MAX_DROPS" --cfg "$CFG" --modes "$MODES" --bot "$BOT" \
+            --md sim-results.md --json sim-results.json | tee sim-log.txt
+          { echo "## Difficulty sims"; echo; cat sim-results.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: difficulty-sims-${{ github.run_number }}
+          path: sim-*
+          retention-days: 90
