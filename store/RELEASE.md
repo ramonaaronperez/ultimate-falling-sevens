@@ -12,10 +12,11 @@ The Android app is the Capacitor project already on your phone, so the AAB bundl
 ## 1. Microsoft Store (free, do this first)
 
 1. **Account**: https://storedeveloper.microsoft.com → Individual developer (free; ID verification).
+1b. **Paid app only**: Settings (gear) → Account settings → *Payout and tax profile assignment* → Edit → create a tax profile (US residents: W-9) and a payout profile (bank transfer). Both must show *Complete* (validation up to 48 h) before a paid submission can go through. Microsoft keeps 12% on games.
 2. **Reserve the name**: Partner Center → Apps and games → New product → *MSIX or PWA app* → `Ultimate Falling Sevens`.
 3. **Copy identity**: the product → Product management → *Product identity*. Note `Package/Identity/Name`, `Package/Identity/Publisher` (CN=…) and `Package/Properties/PublisherDisplayName`.
 4. **Package**: https://www.pwabuilder.com → enter the Pages URL → *Package for stores* → **Windows** → paste the three identity values, version `1.0.0` → download the zip (`.msixbundle` + `.classic.appxbundle`).
-5. **Submission**: Pricing = Free; Properties = Games / Puzzle & trivia, privacy policy URL; Age ratings = IARC questionnaire (no violence, no user interaction, no data sharing, no purchases); Packages = upload both bundles; Store listing = paste from LISTING.md + `screenshots/desktop/*` + `graphics/ms-store-logo-300.png`. Submit. Certification usually takes 1–3 business days.
+5. **Submission**: Pricing = $0.99 base tier (needs the payout + tax profiles from step 1b to be *Complete*); Properties = Games / Puzzle & trivia, privacy policy URL; Age ratings = IARC questionnaire (no violence, no user interaction, no data sharing, no purchases); Packages = upload both bundles; Store listing = paste from LISTING.md + `screenshots/desktop/*` + `graphics/ms-store-logo-300.png`. Submit. Certification usually takes 1–3 business days.
 6. **Updates**: the Windows app loads the live site, so game updates ship with each Pages deploy. Re-package only when the manifest/icons change (bump the version in PWABuilder).
 
 ## 2. Google Play

@@ -8,7 +8,7 @@ Paste-ready text for Google Play and the Microsoft Store. Keep "Drop7" (and othe
 |---|---|
 | App name | Ultimate Falling Sevens (23 chars; Play max 30) |
 | Category | Games → Puzzle (Play); Games → Puzzle & trivia (Microsoft) |
-| Price | Free, no ads, no in-app purchases |
+| Price | Microsoft Store: $0.99 one-time (base tier, all markets). Google Play: decide before first publish (a free Play app can never be changed to paid). No ads, no in-app purchases either way. |
 | Privacy policy URL | https://ramonaaronperez.github.io/ultimate-falling-sevens/privacy.html |
 | Website | https://ramonaaronperez.github.io/ultimate-falling-sevens/ |
 | Support | https://github.com/ramonaaronperez/ultimate-falling-sevens/issues + your contact email |
@@ -45,7 +45,7 @@ MADE YOUR WAY
 
 NO STRINGS
 • Plays fully offline.
-• No ads, no accounts, no tracking, no in-app purchases.
+• Pay once: no ads, no accounts, no tracking, no in-app purchases.
 ```
 
 ## Microsoft Store extras
@@ -59,7 +59,7 @@ Power Blast: charge the meter and pick exactly which discs to break
 Three modes: Easy, Normal and Difficult
 Pick your own sound for every moment in the game
 Top 10 high scores per mode
-Plays offline, no ads, no accounts, no tracking
+Pay once: plays offline, no ads, no accounts, no tracking
 ```
 
 **Search terms** (max 7): `number puzzle`, `falling numbers`, `sevens`, `chain reaction`, `7x7`, `brain game`, `offline puzzle`
