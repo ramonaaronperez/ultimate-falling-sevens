@@ -41,7 +41,7 @@ MADE YOUR WAY
 • Pick the sound for every moment in the game from a set of synthesized effects, or turn any of them off.
 • Pop, chain and blast animations, with reduced and off settings that follow your device's reduce-motion preference.
 • Top 10 high scores per mode with your initials.
-• Your game saves automatically, separately for each mode.
+• Switch between Easy, Normal and Difficult anytime: each mode keeps its own saved game, so you pick up exactly where you left off.
 
 NO STRINGS
 • Plays fully offline.
@@ -57,6 +57,7 @@ Chain reactions multiply your score with every step
 Gray rows rise from below; crack them open to reveal hidden numbers
 Power Blast: charge the meter and pick exactly which discs to break
 Three modes: Easy, Normal and Difficult
+Switch modes anytime without losing your place: each mode saves separately
 Pick your own sound for every moment in the game
 Top 10 high scores per mode
 Pay once: plays offline, no ads, no accounts, no tracking
