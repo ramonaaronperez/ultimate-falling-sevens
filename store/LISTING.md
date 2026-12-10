@@ -8,7 +8,7 @@ Paste-ready text for Google Play and the Microsoft Store. Keep "Drop7" (and othe
 |---|---|
 | App name | Ultimate Falling Sevens (23 chars; Play max 30) |
 | Category | Games → Puzzle (Play); Games → Puzzle & trivia (Microsoft) |
-| Price | Microsoft Store: $0.99 one-time (base tier, all markets). Google Play: decide before first publish (a free Play app can never be changed to paid). No ads, no in-app purchases either way. |
+| Price | Microsoft Store: $0.99 one-time (base tier, all markets). Google Play: $0.99 one-time (decided Dec 10; needs the Play payments profile before setting the price). No ads, no in-app purchases either way. |
 | Privacy policy URL | https://ramonaaronperez.github.io/ultimate-falling-sevens/privacy.html |
 | Website | https://ramonaaronperez.github.io/ultimate-falling-sevens/ |
 | Support | https://github.com/ramonaaronperez/ultimate-falling-sevens/issues + your contact email |
