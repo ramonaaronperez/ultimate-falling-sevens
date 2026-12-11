@@ -10,7 +10,7 @@
       "binding": "DB",
       "database_name": "ufs-leaderboard",
       // paste the id printed by: npx wrangler d1 create ufs-leaderboard
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "a1b08ce0-30c3-41bf-830d-147f68063bb4",
       "migrations_dir": "migrations"
     }
   ],
