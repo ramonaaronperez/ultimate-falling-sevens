@@ -1,0 +1,35 @@
+{
+  // Ultimate Falling Sevens global leaderboard
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ufs-leaderboard",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ufs-leaderboard",
+      // paste the id printed by: npx wrangler d1 create ufs-leaderboard
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // daily cleanup of the rate-limit table
+  "triggers": { "crons": ["17 4 * * *"] },
+  "vars": {
+    // browsers may call the API only from these origins (comma separated).
+    // https://localhost = the Android (Capacitor) app. Add http://localhost:8000 while testing locally.
+    "ALLOWED_ORIGINS": "https://ramonaaronperez.github.io,https://localhost",
+    // only scores submitted at or after this time (ms since epoch) are shown; raise it to reset the boards
+    "SEASON_START": "0",
+    "MAX_SCORE": "999999999",
+    // generous plausibility bound; one huge chain can be worth tens of millions
+    "MAX_POINTS_PER_ROUND": "250000000",
+    // a round is 5+ drops with ~0.3 s of animation each, plus thinking time
+    "MIN_MS_PER_ROUND": "3000",
+    "TOKEN_MAX_AGE_DAYS": "60",
+    "SUBMITS_PER_10_MIN": "6",
+    "RUNS_PER_HOUR": "40"
+  }
+  // secret (not in this file): npx wrangler secret put RUN_TOKEN_SECRET
+}

@@ -1,0 +1,17 @@
+{
+  "name": "ufs-leaderboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Global leaderboard API for Ultimate Falling Sevens (Cloudflare Worker + D1)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "migrate:local": "wrangler d1 migrations apply ufs-leaderboard --local",
+    "migrate:remote": "wrangler d1 migrations apply ufs-leaderboard --remote",
+    "test": "node --no-warnings test/worker.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

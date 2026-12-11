@@ -55,7 +55,7 @@ Create app → name `Ultimate Falling Sevens`, Game, Free. Then **App content**:
 | App access | All functionality available without special access |
 | Content rating | IARC: Puzzle game; no violence, sexuality, language, drugs, gambling, user interaction or location sharing → expect Everyone / PEGI 3 |
 | Target audience | Recommend 13+ for launch (choosing under-13 brings Families policy review; widen later if you want) |
-| Data safety | Collects or shares user data: **No**. (Scores/settings stay on the device and are never sent, which Play doesn't count as collection.) |
+| Data safety | Collects data: **Yes**, App activity → *Other user-generated content* (leaderboard initials and scores), shared publicly in the game, required for the world leaderboard, not used for ads, encrypted in transit. Everything else stays on the device. (Was "No" before the world leaderboard, Dec 11.) |
 | Government / financial / health apps | No |
 
 **Main store listing**: paste from LISTING.md; icon `graphics/play-icon-512.png`, feature graphic `graphics/play-feature-graphic-1024x500.png`, phone screenshots `screenshots/phone/*`.

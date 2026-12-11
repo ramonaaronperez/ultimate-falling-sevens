@@ -46,6 +46,13 @@ Blocked from Claude sessions: repo secrets and Pages settings APIs, GraphQL (`gh
 - Header (title, tabs, mode row with Sound On/Off, score row) matches the game width at every screen size; labels auto-shrink.
 - Android: Capacitor 9, `com.ramonperez.fallingsevens`, "Falling Sevens", portrait, signed with the sideload key (secret `SIDELOAD_KEYSTORE_B64`, password `fallingsevens`). Ramon has installed it on his phone.
 
+## World leaderboard + free web trial (Dec 11, not deployed yet)
+
+- `leaderboard/`: Cloudflare Worker + D1 (signed run token per game, bounds, per-IP limits, CORS allowlist). Deploy steps and moderation commands: `leaderboard/DEPLOY.md`. Tests: `cd leaderboard && node --no-warnings test/worker.test.mjs`.
+- `www/index.html` settings block: `STORE` (buy links), `TRIAL` (3 rounds on the Pages host), `LB.api` (Worker URL; '' = off).
+- Editions: `android` (window.Capacitor), `msstore` (Store PWA: Referer app-info://platform/microsoft-store, honored only in an installed-app window), else `web`. Only full editions post scores; everyone reads the world board.
+- Saved games now also keep `trial` and `tok` (run token). Pending world scores: localStorage `ufs_lb_q`.
+
 ## Next up (in order)
 
 1. **S-10 decided and shipped Dec 6**: 2-break grays everywhere, half thresholds, +1 move per chain (Ramon chose every chain over every other chain). Easy may still run very long for a strong player; if so, try `chainMoves: 2` in tune.html (sim: Easy 46 / Normal 24). Next: playtest (S-06) and finalize (S-07).

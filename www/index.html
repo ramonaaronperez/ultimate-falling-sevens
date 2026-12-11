@@ -57,11 +57,22 @@ body{min-height:100vh;background:var(--bg);color:var(--ink);font-family:"Trebuch
 .msg.hot{color:var(--c3);font-weight:700}
 #over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(10,12,18,.82);border-radius:12px;color:#fff;text-align:center;z-index:5}
 #over.on{display:flex}
+#buybox{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:300px;padding:0 10px;font-size:.85rem;line-height:1.3}
+#buybox p{margin:0}
+#buylinks{display:flex;flex-direction:column;gap:6px;width:100%}
+#buylinks a{display:block;font-weight:800;text-decoration:none;background:var(--c3);color:#2a1d00;border-radius:8px;padding:10px 14px}
+#buylinks a.alt{background:#fff;color:#1b2230}
+#over.trial{gap:6px;justify-content:safe center;overflow-y:auto;padding:8px 0;box-sizing:border-box}
+#over.trial #again{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);padding:8px 18px}
+#over.trial #initbox{font-size:.8rem}
+h3.sub{margin:10px 0 0;font-size:1rem;text-align:center}
+.hsl li.me{border-color:var(--c3)}
+.note a{color:var(--c3)}
 #initbox{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.9rem}
 #initbox div{display:flex;gap:6px}
 #initials{width:5.2em;font:inherit;font-size:1.3rem;font-weight:800;letter-spacing:.25em;text-align:center;text-transform:uppercase;border-radius:8px;border:2px solid var(--c3);padding:6px;background:#fff;color:#1b2230}
-#hs li b{white-space:nowrap}
-#hs li b i{display:inline-block;min-width:3.2em;font-style:normal;color:var(--c3);letter-spacing:.08em}
+.hsl li b{white-space:nowrap}
+.hsl li b i{display:inline-block;min-width:3.2em;font-style:normal;color:var(--c3);letter-spacing:.08em}
 button{font:inherit;font-weight:700;background:var(--c3);color:#2a1d00;border:0;border-radius:8px;padding:10px 22px;cursor:pointer}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .help{font-size:.8rem;color:var(--mute);max-width:360px;text-align:center;line-height:1.4;padding:0 12px}
@@ -72,9 +83,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .tabs button{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:6px 12px;font-size:.85rem}
 .tabs button.on{background:var(--c3);color:#2a1d00;border-color:var(--c3)}
 .view h2{margin:4px 0}
-#hs{list-style:none;margin:0;padding:0;width:min(420px,100%)}
-#hs li{display:flex;justify-content:space-between;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:6px}
-#hs li span{color:var(--mute);font-size:.85rem}
+.hsl{list-style:none;margin:0;padding:0;width:min(420px,100%)}
+.hsl li{display:flex;justify-content:space-between;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:6px}
+.hsl li span{color:var(--mute);font-size:.85rem}
 .row{display:flex;flex-direction:column;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;width:min(560px,100%);box-sizing:border-box}
 .row label{font-size:.85rem;color:var(--mute)}
 .ins{display:flex;flex-wrap:wrap;gap:6px}
@@ -89,7 +100,7 @@ td.bl{background:rgba(242,176,30,.25);font-weight:700}
 .modes{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .modes button{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:6px 14px;font-size:.85rem}
 .modes button.on{background:var(--c3);color:#2a1d00;border-color:var(--c3)}
-#hs li.hd{background:none;border:0;font-weight:800;padding:8px 2px 2px;font-size:1.05rem}
+.hsl li.hd{background:none;border:0;font-weight:800;padding:8px 2px 2px;font-size:1.05rem}
 .info{width:min(560px,100%);line-height:1.5;font-size:.92rem}
 .info h3{margin:16px 0 4px}
 .info ul{margin:0;padding-left:20px}
@@ -157,7 +168,7 @@ td.bl{background:rgba(242,176,30,.25);font-weight:700}
   <div id="board" tabindex="0" aria-label="Game board. Arrow keys move, space drops.">
     <div id="colhi"></div>
     <div id="ghost" class="ghost disc"><i>1</i></div>
-    <div id="over"><h2 style="margin:0" id="overt">Board full</h2><div id="final"></div><div id="initbox" hidden><span>You made the leaderboard! Enter your initials:</span><div><input id="initials" maxlength="3" placeholder="AAA" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials"><button id="initsave">Save</button></div></div><button id="again">Play again</button></div>
+    <div id="over"><h2 style="margin:0" id="overt">Board full</h2><div id="final"></div><div id="initbox" hidden><span>You made the leaderboard! Enter your initials:</span><div><input id="initials" maxlength="3" placeholder="AAA" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials"><button id="initsave">Save</button></div></div><div id="buybox" hidden><p id="buytxt"></p><div id="buylinks"></div></div><button id="again">Play again</button></div>
   </div>
   </div>
 </div>
@@ -176,13 +187,13 @@ td.bl{background:rgba(242,176,30,.25);font-weight:700}
 
 <h3>Power Blast</h3><ul><li>Points charge the Power Blast meter. Each level it reaches (1-7) is one blast in stock.</li><li>Each blast breaks one disc you pick. Press Power Blast, tap a disc (tap again to unpick; arrow keys and Space work too), then press Blast!. You can pick several discs at once, up to the blasts you have.</li><li>Every disc you break uses one blast, and the meter drops back to the start of the level you have left. Example: 2 blasts with 975,000 of 1,000,000 toward the 3rd; use one and you have 1 blast at 250,000, so the 2nd has to be built again from scratch.</li><li>Cancel keeps your charge.</li></ul>
 <h3>Scoring</h3><ul><li>Each pop: discs popped × number × 10, times the chain multiplier for that step.</li><li>Bonuses: round bonus, empty board bonus, and the empty board using a full-board Power Blast bonus.</li></ul>
-<h3>Modes</h3><ul><li>Easy: next 3 discs shown. If you're good enough, you might play forever.</li><li>Normal: next disc shown. You'll lose eventually.</li><li>Difficult: no next disc, no Power Blast and no extra moves from chains. You might lose immediately.</li><li>Each mode keeps its own game in progress. Switch modes any time and come back to the same board, score and round, even after closing the page. High scores are kept separately for each mode. If your score makes a mode's top 10, the end screen asks for your initials (up to 3 letters or numbers) to show on the leaderboard.</li></ul>
+<h3>Modes</h3><ul><li>Easy: next 3 discs shown. If you're good enough, you might play forever.</li><li>Normal: next disc shown. You'll lose eventually.</li><li>Difficult: no next disc, no Power Blast and no extra moves from chains. You might lose immediately.</li><li>Each mode keeps its own game in progress. Switch modes any time and come back to the same board, score and round, even after closing the page. High scores are kept separately for each mode. If your score makes a mode's top 10, the end screen asks for your initials (up to 3 letters or numbers) to show on the leaderboard.</li><li>The full game (Microsoft Store and Android) also posts your score and initials to the world leaderboard on the High Scores tab. The free web version plays the first 3 rounds of each game.</li></ul>
 <h3>Sound</h3><ul><li>Every moment in the game has its own sound, and you pick each one (or None) in the Sounds tab.</li><li>The Sound button at the top turns all sound on or off. Settings are remembered.</li></ul>
 <h3>Final score</h3><ul><li>Scores stop at the final total score (999,999,999,999 by default, set in the Tuning tab). Reach it and you win the game.</li></ul>
 <h3>Privacy</h3><ul><li>No accounts, ads or tracking. Scores, saved games and settings stay on this device. <a href="https://ramonaaronperez.github.io/ultimate-falling-sevens/privacy.html" target="_blank" rel="noopener">Privacy policy</a></li></ul>
 </div></div>
 <div id="v-sounds" class="view" hidden><h2>Sounds</h2><div class="note">Pick the sound for every moment in the game, and how much animation you want. Play hears it; your picks save automatically.</div><div class="row"><label for="sndvol">Volume</label><div class="ins"><input type="range" id="sndvol" min="0" max="100" step="1"></div></div><div class="row srow"><label for="fxsel"><b>Animations</b> — pop bursts, floating points, chain glow, Power Blast shockwave</label><div class="ins"><select id="fxsel"><option value="auto">Auto (follows your device's reduce-motion setting)</option><option value="full">Full</option><option value="reduced">Reduced (fades only, no shake)</option><option value="off">Off</option></select></div></div><div id="sndlist"></div><button id="sndreset">Reset all sounds to defaults</button></div>
-<div id="v-scores" class="view" hidden><h2>High Scores</h2><div class="note" id="sync-hs"></div><ol id="hs"></ol><button id="clrhs">Clear scores</button></div>
+<div id="v-scores" class="view" hidden><h2>High Scores</h2><div id="world" hidden><h3 class="sub">World</h3><div class="note" id="gnote"></div><ol id="ghs" class="hsl"></ol><h3 class="sub">This device</h3></div><div class="note" id="sync-hs"></div><ol id="hs" class="hsl"></ol><button id="clrhs">Clear scores</button></div>
 <script>
 (function(){
 "use strict";
@@ -195,6 +206,35 @@ var cell=48, grid, queue, pp=0, meter=0, chains=0, aim=false, skipBonus=false, m
 var MODES={easy:{n:'Easy',pre:3,blast:1,power:1,gray:2,chain:1,tag:"Next 3 discs shown. If you're good enough, you might play forever."},normal:{n:'Normal',pre:1,blast:1,power:1,gray:2,chain:1,tag:"Next disc shown. You'll lose eventually."},hard:{n:'Difficult',pre:0,blast:0,power:0,gray:2,chain:0,tag:'No next disc and no Power Blast. You might lose immediately.'}};
 var DEF={perDisc:100,chainMult:[1,32,64,128,256,512,1024,2048,4096,8192],blastW:[1,2,3,4,5,6,7],blastH:[1,2,3,4,5,6,7],powerDisc:10,fullClear:10000,roundBonus:30000,boardClear:100000,thresholds:[250000,500000,1000000,2000000,4000000,8000000,16000000],chargeAll:1,blastPick:1,dropsPerRound:5,chainMoves:3,maxScore:999999999};
 var MAXSAFE=9007199254740991, WIN_MSG="Congratulations, you're certainly persistent";
+/* ---- editions, free web trial and global leaderboard: settings ----
+   STORE: purchase links shown when the free web trial ends. Leave a link '' to hide its button.
+   TRIAL: the web version on these hosts stops each game after this many rounds (add ?trial=1 to test it anywhere).
+   LB.api: the Cloudflare Worker URL (no trailing slash); '' turns the world leaderboard off. */
+var STORE={ms:'https://apps.microsoft.com/detail/9N7R72K2NTKQ',steam:'',play:''};
+var TRIAL={rounds:3,hosts:['ramonaaronperez.github.io']};
+var LB={api:'',top:10};
+var APP_VER='2026.12.11';
+/* Which build is running. Full (unlimited) editions:
+   - 'android': the Capacitor app bundles these files (window.Capacitor).
+   - 'msstore': the Microsoft Store app opens this same site. Edge sends Referer app-info://platform/microsoft-store
+     on its first navigation; we remember that, but only ever honor it in an installed-app window (display-mode
+     standalone), so a normal browser tab stays on the trial. ?src=msstore works the same way, for a Store package
+     whose start URL carries it.
+   Everything else is 'web'. This is a deterrent, not DRM: a determined player can edit localStorage. */
+var EDITION=(function(){
+  if(window.Capacitor)return 'android';
+  var app=false; try{app=['standalone','minimal-ui','window-controls-overlay','fullscreen'].some(function(m){return matchMedia('(display-mode: '+m+')').matches})}catch(e){}
+  var fromStore=String(document.referrer||'').indexOf('app-info://platform/microsoft-store')===0||/[?&]src=msstore(&|$)/.test(location.search);
+  var seen=false; try{seen=localStorage.getItem('ufs_ed')==='msstore'; if(fromStore&&app&&!seen){localStorage.setItem('ufs_ed','msstore');seen=true}}catch(e){seen=seen||fromStore}
+  return app&&(seen||fromStore)?'msstore':'web';
+})();
+var TRIAL_ON=EDITION==='web'&&(TRIAL.hosts.indexOf(location.hostname)>=0||/[?&]trial=1(&|$)/.test(location.search));
+var FULL_ED=EDITION!=='web';
+(function(){   // local testing only: point the game at a local leaderboard worker
+  if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||location.port==='')return;
+  try{var a=localStorage.getItem('ufs_lb_api');if(a)LB.api=a}catch(e){}
+})();
+var trialEnded=false, runTok='';
 var CFG=JSON.parse(JSON.stringify(DEF)), scores=[];
 try{scores=JSON.parse(localStorage.getItem('ufs_scores')||'[]')}catch(e){}
 if(!Array.isArray(scores))scores=[];
@@ -323,8 +363,8 @@ function stepPts(base,extra,chain){
 var lastRec=0, iniBox=document.getElementById('initbox'), iniIn=document.getElementById('initials');
 function findRec(d){for(var i=0;i<scores.length;i++)if(scores[i].d===d&&scores[i].m===mode)return scores[i];return null}
 function askInitials(){
-  var r=lastRec&&findRec(lastRec);
-  if(!r||r.n){iniBox.hidden=true;return}
+  var r=lastRec&&findRec(lastRec), pend=ONLINE.pending(runTok);
+  if((!r||r.n)&&!pend){iniBox.hidden=true;return}
   var last=''; try{last=localStorage.getItem('ufs_initials')||''}catch(e){}
   iniIn.value=cleanIni(last); iniBox.hidden=false;
   setTimeout(function(){try{iniIn.focus();iniIn.select()}catch(e){}},50);
@@ -332,8 +372,9 @@ function askInitials(){
 function saveInitials(){
   var n=cleanIni(iniIn.value), r=lastRec&&findRec(lastRec);
   if(!n){iniIn.focus();return}
-  if(r){r.n=n;saveScores();try{localStorage.setItem('ufs_initials',n)}catch(e){}}
-  iniBox.hidden=true; say('Saved as '+n,true);
+  if(r){r.n=n;saveScores()}
+  try{localStorage.setItem('ufs_initials',n)}catch(e){}
+  iniBox.hidden=true; say('Saved as '+n,true); ONLINE.name(runTok,n);
 }
 iniBox.addEventListener('click',function(e){e.stopPropagation()});
 iniBox.addEventListener('pointermove',function(e){e.stopPropagation()});
@@ -343,10 +384,71 @@ document.getElementById('initsave').addEventListener('click',saveInitials);
 function addScore(){
   if(score<=0)return;
   var d=Date.now(); scores=mergeScores(scores,[{s:score,r:level,d:d,m:mode}]); saveScores();
-  best=bestFor(); lastRec=findRec(d)?d:0; askInitials();
+  best=bestFor(); lastRec=findRec(d)?d:0; ONLINE.queue(mode,score,level,runTok,lastRec); askInitials();
   if(best===score){say('New high score!',true);SFX.play('record',0,.9)}
 }
+/* ---- world leaderboard client (Cloudflare Worker, see leaderboard/). Read by everyone; posted only from full
+   editions. Every call is best effort: offline or failing requests never block play. Pending scores wait in
+   localStorage ufs_lb_q and retry on the next load or when the connection comes back. */
+var ONLINE=(function(){
+  var on=!!(LB.api&&typeof fetch==='function'&&/^https?:$/.test(location.protocol)), Q=[], cache={}, asking={};
+  try{Q=JSON.parse(localStorage.getItem('ufs_lb_q')||'[]');if(!Array.isArray(Q))Q=[]}catch(e){Q=[]}
+  function saveQ(){try{localStorage.setItem('ufs_lb_q',JSON.stringify(Q))}catch(e){}}
+  function req(path,body){
+    var ctl=typeof AbortController==='function'?new AbortController():null, t=ctl&&setTimeout(function(){ctl.abort()},8000);
+    return fetch(LB.api+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl&&ctl.signal}:{signal:ctl&&ctl.signal})
+      .then(function(r){if(t)clearTimeout(t);return r.json().catch(function(){return {}}).then(function(j){j._status=r.status;return j})});
+  }
+  function newRun(m){
+    if(!on||!FULL_ED||asking[m])return; asking[m]=true;
+    req('/v1/runs',{mode:m}).then(function(j){if(j.token&&m===mode&&!runTok&&!dead){runTok=j.token;saveGame()}}).catch(function(){}).then(function(){asking[m]=false});
+  }
+  function pending(tok){if(!tok)return null;for(var i=0;i<Q.length;i++)if(Q[i].tok===tok&&!Q[i].n)return Q[i];return null}
+  function queue(m,s,r,tok,rec){
+    if(!on||!FULL_ED||!tok||!(s>0))return;
+    var n=''; var lr=rec&&findRec(rec);
+    if(!lr){try{n=cleanIni(localStorage.getItem('ufs_initials')||'')}catch(e){}}   // not a local top 10: reuse the last initials if we have them
+    Q.push({m:m,s:s,r:r,tok:tok,n:n,t:Date.now()}); if(Q.length>20)Q=Q.slice(-20); saveQ(); flush();
+  }
+  function name(tok,n){var p=pending(tok);if(p){p.n=n;saveQ();flush()}}
+  var flushing=false;
+  function flush(){
+    if(!on||flushing)return; var item=null;
+    for(var i=0;i<Q.length;i++)if(Q[i].n){item=Q[i];break}
+    if(!item)return; flushing=true;
+    req('/v1/scores',{mode:item.m,initials:item.n,score:item.s,rounds:item.r,token:item.tok,edition:EDITION,v:APP_VER}).then(function(j){
+      var st=j._status;
+      if(st===201||(st>=400&&st<500&&st!==429&&st!==408)){Q=Q.filter(function(x){return x!==item});saveQ()}   // done, or refused for good
+      if(st===201){delete cache[item.m];if(item.tok===runTok)say('World rank #'+j.rank+' of '+j.total+' ('+MODES[item.m].n+')',true);if(!document.getElementById('v-scores').hidden)renderWorld()}
+      return st===201||(st>=400&&st<500&&st!==429&&st!==408);
+    }).catch(function(){return false}).then(function(more){flushing=false;if(more)flush()});
+  }
+  function top(m){
+    var c=cache[m]; if(c&&Date.now()-c.t<30000)return Promise.resolve(c.list);
+    return req('/v1/scores?mode='+m+'&limit='+LB.top).then(function(j){if(j._status!==200||!Array.isArray(j.scores))throw 0;cache[m]={t:Date.now(),list:j.scores};return j.scores});
+  }
+  if(on){addEventListener('online',flush);setTimeout(flush,1500)}
+  return {on:on,newRun:newRun,pending:pending,queue:queue,name:name,flush:flush,top:top};
+})();
+function renderWorld(){
+  var box=document.getElementById('world'); box.hidden=!ONLINE.on; if(!ONLINE.on)return;
+  var note=document.getElementById('gnote'), L=buyLinks();
+  if(FULL_ED)note.textContent='Top '+LB.top+' players in each mode, worldwide.';
+  else{note.textContent='Top '+LB.top+' worldwide. Scores from the full game are posted here.';if(TRIAL_ON&&L.length){note.appendChild(document.createTextNode(' '));var a=document.createElement('a');a.href=L[0][1];a.target='_blank';a.rel='noopener';a.textContent='Get the full game';note.appendChild(a)}}
+  var ol=document.getElementById('ghs'), modes=['easy','normal','hard'];
+  if(!ol.children.length)ol.innerHTML='<li><span>Loading…</span></li>';
+  Promise.all(modes.map(function(m){return ONLINE.top(m).catch(function(){return null})})).then(function(res){
+    if(res.every(function(x){return x===null})){ol.innerHTML='<li><span>Couldn’t load the world scores. Check your connection.</span></li>';return}
+    var h=''; modes.forEach(function(m,i){
+      var L=res[i]; h+='<li class="hd">'+MODES[m].n+'</li>';
+      if(L===null){h+='<li><span>Couldn’t load</span></li>';return}
+      h+=L.length?L.map(function(s,k){var sc=Math.max(0,+s.s||0),rd=Math.max(0,+s.r|0),d=new Date(+s.d||0);return '<li><b><i>'+(k+1)+'. '+(cleanIni(s.n)||'---')+'</i>'+sc.toLocaleString()+'</b><span>Round '+rd+' &middot; '+d.toLocaleDateString()+'</span></li>'}).join(''):'<li><span>No scores yet</span></li>';
+    });
+    ol.innerHTML=h;
+  });
+}
 function renderScores(){
+  renderWorld();
   var h='';['easy','normal','hard'].forEach(function(m){var L=scores.filter(function(s){return (s.m||'easy')===m});h+='<li class="hd">'+MODES[m].n+'</li>'+(L.length?L.map(function(s){return '<li><b><i>'+(cleanIni(s.n)||'---')+'</i>'+s.s.toLocaleString()+'</b><span>Round '+s.r+' &middot; '+new Date(s.d).toLocaleDateString()+'</span></li>'}).join(''):'<li><span>No scores yet</span></li>')});document.getElementById('hs').innerHTML=h;
 }
 var clr=document.getElementById('clrhs');
@@ -365,7 +467,7 @@ function show(t){
 document.querySelectorAll('.tabs button[data-t]').forEach(function(b){b.addEventListener('click',function(){SFX.play('ui');show(b.dataset.t)})});
 function applyMode(){
   document.querySelectorAll('#modes button[data-m]').forEach(function(b){b.classList.toggle('on',b.dataset.m===mode)});
-  document.getElementById('modedesc').textContent=MODES[mode].tag+(TUNE_SRC==='test'?'  \u2022  TEST TUNING ON (from the admin tool)':'');
+  document.getElementById('modedesc').textContent=MODES[mode].tag+(TRIAL_ON?'  \u2022  Free trial: '+TRIAL.rounds+' rounds per game':'')+(TUNE_SRC==='test'?'  \u2022  TEST TUNING ON (from the admin tool)':'');
   aimbox.style.display='none';
 }
 document.getElementById('modes').addEventListener('click',function(e){
@@ -377,7 +479,7 @@ document.getElementById('modes').addEventListener('click',function(e){
 try{var sg=JSON.parse(localStorage.getItem('ufs_games')||'{}');if(sg&&typeof sg==='object'&&!Array.isArray(sg))games=sg}catch(e){}
 function saveGame(){
   if(!grid||busy)return;
-  games[mode]={v:1,grid:grid.map(function(r){return r.map(function(d){return d?[d.kind,d.v]:0})}),queue:queue.slice(),score:score,level:level,drops:drops,dropsMax:dropsMax,chains:chains,meter:meter,dead:dead,won:won,rec:dead?lastRec:0,t:Date.now()};
+  games[mode]={v:1,grid:grid.map(function(r){return r.map(function(d){return d?[d.kind,d.v]:0})}),queue:queue.slice(),score:score,level:level,drops:drops,dropsMax:dropsMax,chains:chains,meter:meter,dead:dead,won:won,trial:trialEnded,tok:runTok,rec:dead?lastRec:0,t:Date.now()};
   try{localStorage.setItem('ufs_games',JSON.stringify(games))}catch(e){}
 }
 function okDisc(x){return x===0||(Array.isArray(x)&&(x[0]==='b'||x[0]==='c'||(x[0]==='n'&&x[1]>=1&&x[1]<=7&&x[1]%1===0)))}
@@ -389,13 +491,13 @@ function loadGame(){
   queue=g.queue.map(function(v){return v>=1&&v<=7?v|0:rnd()});
   score=Math.min(Math.max(0,g.score),MAXSAFE); level=Math.max(1,g.level|0); dropsMax=dropsFor(level);
   drops=Math.max(1,Math.min(dropsMax+500,g.drops|0)); chains=Math.max(0,g.chains|0); meter=MODES[mode].power?Math.max(0,Math.min(+g.meter||0,CFG.thresholds[6])):0; pp=tierOf(meter);
-  aim=false; col=3; busy=false; dead=!!g.dead; won=!!g.won; lastRec=dead&&g.rec?+g.rec:0;
+  aim=false; col=3; busy=false; dead=!!g.dead; won=!!g.won; lastRec=dead&&g.rec?+g.rec:0; trialEnded=dead&&!!g.trial; runTok=typeof g.tok==='string'?g.tok:'';
   applyMode();
   if(dead){
-    document.getElementById('overt').textContent=won?'You win!':'Board full';
+    document.getElementById('overt').textContent=trialEnded?'Free trial complete':won?'You win!':'Board full';
     document.getElementById('final').textContent=(won?WIN_MSG+'. Final score ':'Score ')+score.toLocaleString()+' \u2022 Round '+level;
-    over.classList.add('on'); askInitials();
-  }else{over.classList.remove('on');iniBox.hidden=true}
+    showBuy(trialEnded); over.classList.add('on'); askInitials();
+  }else{over.classList.remove('on');iniBox.hidden=true;showBuy(false);if(!runTok)ONLINE.newRun(mode)}
   say(dead?'':'Welcome back');
   sync(true); ui(); return true;
 }
@@ -691,7 +793,7 @@ function sync(instant){
 }
 
 function ui(){
-  elScore.textContent=score.toLocaleString(); elLevel.textContent=level; elBest.textContent=Math.max(best,score).toLocaleString();
+  elScore.textContent=score.toLocaleString(); elLevel.textContent=TRIAL_ON&&level<=TRIAL.rounds?level+'/'+TRIAL.rounds:level; elBest.textContent=Math.max(best,score).toLocaleString();
   [elScore,elBest].forEach(function(el){var n=el.textContent.length;el.className=n>15?'xl':n>11?'lg':''});
   prog.style.height=Math.min(100,100*drops/dropsMax)+'%';
   ghost.className='ghost disc v'+queue[0]; ghost.firstChild.textContent=queue[0];
@@ -983,6 +1085,26 @@ function finish(){
   document.getElementById('final').textContent='Score '+score.toLocaleString()+' \u2022 Round '+level;
   over.classList.add('on'); ui();
 }
+/* free web trial: the game ends after TRIAL.rounds rounds and offers the full game */
+function buyLinks(){
+  var L=[]; if(STORE.ms)L.push(['Get it on Microsoft Store',STORE.ms]); if(STORE.steam)L.push(['Get it on Steam',STORE.steam]); if(STORE.play)L.push(['Get it on Google Play',STORE.play]);
+  return L;
+}
+function showBuy(on){
+  var box=document.getElementById('buybox'); over.classList.toggle('trial',!!on);
+  if(!on){box.hidden=true;return}
+  var L=buyLinks();
+  document.getElementById('buytxt').textContent='That\u2019s the end of the free trial. Get the full game for unlimited rounds and a spot on the world leaderboard.'+(L.length?'':' It\u2019s coming to stores soon.');
+  var w=document.getElementById('buylinks'); w.textContent='';
+  L.forEach(function(x,i){var a=document.createElement('a');a.href=x[1];a.target='_blank';a.rel='noopener';a.textContent=x[0];if(i)a.className='alt';a.addEventListener('click',function(e){e.stopPropagation()});w.appendChild(a)});
+  box.hidden=false;
+}
+function trialOver(){
+  dead=true; trialEnded=true; SFX.play('round'); addScore();
+  document.getElementById('overt').textContent='Free trial complete';
+  document.getElementById('final').textContent='Score '+score.toLocaleString()+' \u2022 '+TRIAL.rounds+' rounds';
+  showBuy(true); say('Thanks for playing the free trial',true); over.classList.add('on'); ui();
+}
 
 async function drop(c){
   if(busy||dead)return;
@@ -996,6 +1118,7 @@ async function drop(c){
   if(drops<=0){
     say('Round '+level+' complete  +'+ROUND_BONUS.toLocaleString(),true); gain(ROUND_BONUS); SFX.play('round');
     if(won){winNow();busy=false;return}
+    if(TRIAL_ON&&level>=TRIAL.rounds){trialOver();busy=false;saveGame();return}
     if(!pushRow()){finish();busy=false;saveGame();return}
     level++; dropsMax=dropsFor(level); drops=dropsMax; ui(); await sleep(600);
     SFX.play('rise'); sync(); ui(); await sleep(300);
@@ -1019,8 +1142,9 @@ function init(){
     }
   }while(findClear().length&&++tries<200);
   score=0; level=1; chains=0; dropsMax=dropsFor(1); drops=dropsMax; queue=[rnd(),rnd(),rnd(),rnd()]; pp=0; meter=0; aim=false; col=3; busy=false; dead=false; won=false;
-  over.classList.remove('on'); iniBox.hidden=true; lastRec=0; say('Pick a column and drop'); applyMode();
-  sync(true); ui(); saveGame();
+  over.classList.remove('on'); iniBox.hidden=true; lastRec=0; trialEnded=false; runTok=''; showBuy(false);
+  say(TRIAL_ON?'Free trial: '+TRIAL.rounds+' rounds. Pick a column and drop':'Pick a column and drop'); applyMode();
+  sync(true); ui(); saveGame(); ONLINE.newRun(mode);
 }
 
 function colFromEvent(e){
